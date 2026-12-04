@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MaroPaisa — find a card that fits",
+  title: "MaroPaisa — find your next card",
   description: "Explore credit card options from a synthetic sample dataset.",
 };
 

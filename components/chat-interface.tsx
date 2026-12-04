@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import type { CreditCardSummary } from "@/lib/credit-cards";
+import { initialChatPromptKey } from "@/lib/chat-navigation";
+import { SiteHeader } from "@/components/site-header";
 
 type ChatMessage = {
   id: string;
@@ -84,6 +86,19 @@ export function ChatInterface() {
     endOfMessages.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, isSending]);
 
+  useEffect(() => {
+    let initialPrompt: string | null;
+    try {
+      initialPrompt = sessionStorage.getItem(initialChatPromptKey);
+      if (initialPrompt) sessionStorage.removeItem(initialChatPromptKey);
+    } catch {
+      setError("Your browser couldn't retrieve the prompt. Please return to the home page and try again.");
+      return;
+    }
+
+    if (initialPrompt) void sendMessage(initialPrompt);
+  }, []);
+
   async function sendMessage(text: string) {
     const message = text.trim();
     if (!message || isSending) return;
@@ -139,50 +154,8 @@ export function ChatInterface() {
 
   return (
     <main className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="MaroPaisa home">
-          <span className="brand-mark">c</span>
-          <span>MaroPaisa</span>
-        </a>
-        <div className="topbar-right">
-          <span className="prototype-badge">
-            <span className="status-dot" />
-            Sample data prototype
-          </span>
-          <div className="avatar" aria-label="Your profile">A</div>
-        </div>
-      </header>
-
-      <section className="workspace">
-        <aside className="intro-panel">
-          <div className="eyebrow"><span /> YOUR PERSONAL CARD FINDER</div>
-          <h1>Find the card<br />that fits <em>your life.</em></h1>
-          <p className="intro-copy">
-            Tell us what matters most. We&apos;ll look through the options and bring back a short list worth exploring.
-          </p>
-
-          <div className="steps">
-            <div className="step">
-              <span className="step-icon">01</span>
-              <div><strong>Tell us what you need</strong><span>Travel, everyday rewards, lower fees — your call.</span></div>
-            </div>
-            <div className="step">
-              <span className="step-icon">02</span>
-              <div><strong>We check the options</strong><span>Your preferences are matched against our card sheet.</span></div>
-            </div>
-            <div className="step">
-              <span className="step-icon">03</span>
-              <div><strong>Get your top matches</strong><span>A focused shortlist, with the key details up front.</span></div>
-            </div>
-          </div>
-
-          <div className="data-notice">
-            <span className="notice-icon">i</span>
-            <p><strong>Prototype data only.</strong> Banks, cards, and benefits in this sample are fictional and are not real offers.</p>
-          </div>
-          <div className="panel-foot"><span>MADE FOR BETTER CHOICES</span><span>✳</span></div>
-        </aside>
-
+      <SiteHeader />
+      <section className="workspace chat-workspace">
         <section className="chat-panel" aria-label="Credit card recommendation chat">
           <div className="chat-heading">
             <div className="assistant-avatar">✳</div>

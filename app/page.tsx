@@ -1,5 +1,5 @@
-import { ChatInterface } from "@/components/chat-interface";
+import { LandingPage } from "@/components/landing-page";
 
 export default function Home() {
-  return <ChatInterface />;
+  return <LandingPage />;
 }
