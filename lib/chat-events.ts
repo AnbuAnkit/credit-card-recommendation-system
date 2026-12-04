@@ -1,6 +1,12 @@
 import type { Event } from "@google/adk";
 import type { CreditCardSummary } from "@/lib/credit-cards";
 
+export function isCardSearchEvent(event: Event): boolean {
+  return (event.content?.parts ?? []).some(
+    (part) => part.functionResponse?.name === "search_credit_cards",
+  );
+}
+
 export function getCardsFromEvent(event: Event): CreditCardSummary[] {
   const cards: CreditCardSummary[] = [];
   for (const part of event.content?.parts ?? []) {

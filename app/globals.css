@@ -403,8 +403,62 @@ button { cursor: pointer; }
 .typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes pulse { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
 
+.eligibility-content { max-width: min(620px, 92%); }
+.eligibility-form {
+  padding: 17px;
+  border: 1px solid #ead8b8;
+  border-radius: 12px;
+  background: #fffaf0;
+  box-shadow: 0 7px 22px rgba(83, 40, 29, .06);
+}
+.eligibility-form-heading { display: grid; gap: 5px; margin-bottom: 15px; }
+.eligibility-form-heading strong { color: #63313a; font: 700 13px "Manrope", sans-serif; }
+.eligibility-form-heading span { color: #88766a; font-size: 10px; line-height: 1.5; }
+.eligibility-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.eligibility-fields label { display: grid; gap: 6px; color: #72574c; font-size: 10px; font-weight: 600; }
+.eligibility-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #e8dcc8;
+  border-radius: 8px;
+  background: #fffefa;
+  color: #49332f;
+  font-size: 11px;
+}
+.eligibility-fields select:focus { border-color: #c99c4b; outline: 2px solid rgba(201, 156, 75, .18); }
+.eligibility-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+  padding: 10px 13px;
+  border: 0;
+  border-radius: 8px;
+  background: #9a1e30;
+  color: #fffaf3;
+  font-size: 11px;
+  font-weight: 600;
+}
+.eligibility-submit:hover { background: #791528; }
+.eligibility-submit span { font-size: 14px; }
+.eligibility-note { margin: 11px 0 0; color: #9a8b7f; font-size: 9px; line-height: 1.5; }
+
 .card-results { display: grid; gap: 8px; margin-top: 11px; }
 .recommendation-card { padding: 13px 14px 12px; border: 1px solid #eee3d3; border-radius: 11px; background: #fffefa; box-shadow: 0 4px 14px rgba(83, 40, 29, .045); }
+.recommendation-card.tier-super-premium {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fffefa, #fffefa) padding-box,
+    conic-gradient(from 20deg, #e83c45, #efa92d, #56a94b, #3193d1, #8452c4, #e83c45) border-box;
+}
+.recommendation-card.tier-premium {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fffefa, #fffefa) padding-box,
+    linear-gradient(135deg, #f4d77e, #bb842c, #ffe9a8, #c18b32) border-box;
+}
+.recommendation-card.tier-mid { border-color: #a7c99f; }
 .card-result-top { display: flex; align-items: center; justify-content: space-between; }
 .result-number { color: #9c897a; font: 700 9px "Manrope", sans-serif; letter-spacing: .8px; }
 .tier-label { padding: 4px 7px; border-radius: 5px; background: #fbefd8; color: #8c5720; font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
@@ -414,6 +468,7 @@ button { cursor: pointer; }
 .card-metrics span, .card-metrics strong { display: block; }
 .card-metrics span { margin-bottom: 4px; color: #928278; font-size: 9px; }
 .card-metrics strong { color: #63313a; font-size: 11px; }
+.card-eligibility { margin: 8px 0 0; color: #88766a; font-size: 9px; line-height: 1.55; }
 .card-benefit, .welcome-benefit, .lounge-line { margin: 6px 0 0; color: #725b50; font-size: 10px; line-height: 1.5; }
 .sparkle { margin-right: 5px; color: #bd8a2c; }
 .welcome-benefit { color: #694d45; }
@@ -483,6 +538,8 @@ button { cursor: pointer; }
   .conversation { padding: 20px 15px 14px; }
   .composer-wrap { padding: 12px 15px 15px; }
   .message-content { max-width: 92%; }
+  .eligibility-form { padding: 13px; }
+  .eligibility-fields { grid-template-columns: 1fr; }
   .reset-button { padding: 7px; }
   .reset-button span { display: none; }
 }

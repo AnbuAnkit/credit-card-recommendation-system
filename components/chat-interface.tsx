@@ -2,6 +2,20 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import type { CreditCardSummary } from "@/lib/credit-cards";
+import {
+  ageRangeOptions,
+  annualIncomeRangeOptions,
+  creditScoreRangeOptions,
+  eligibilityProfileSchema,
+  type EligibilityProfile,
+} from "@/lib/eligibility";
+import {
+  cardPreferencesSchema,
+  cardTypeOptions,
+  feePreferenceOptions,
+  loungeAccessOptions,
+  type CardPreferences,
+} from "@/lib/card-preferences";
 import { initialChatPromptKey } from "@/lib/chat-navigation";
 import { SiteHeader } from "@/components/site-header";
 
@@ -12,10 +26,12 @@ type ChatMessage = {
   cards?: CreditCardSummary[];
 };
 
+type RecommendationFormStep = "eligibility" | "preferences" | null;
+
 const starterMessage: ChatMessage = {
   id: "welcome",
   role: "assistant",
-  text: "Hi! I can help narrow down the sample cards. What would you mainly use a card for, and do you have an annual-fee budget in mind?",
+  text: "Hi! Ask me about cards and rewards, or tell me what you need. If you want a recommendation, I’ll first ask for a few eligibility ranges.",
 };
 
 const suggestions = [
@@ -32,11 +48,164 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
+function EligibilityForm({
+  onSubmit,
+}: {
+  onSubmit: (profile: EligibilityProfile) => void;
+}) {
+  const [error, setError] = useState("");
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const result = eligibilityProfileSchema.safeParse({
+      ageRange: formData.get("ageRange"),
+      annualIncomeRange: formData.get("annualIncomeRange"),
+      employmentType: formData.get("employmentType"),
+      creditScoreRange: formData.get("creditScoreRange"),
+    });
+
+    if (!result.success) {
+      setError("Select an option for each field to continue.");
+      return;
+    }
+
+    setError("");
+    onSubmit(result.data);
+  }
+
+  return (
+    <form className="eligibility-form" onSubmit={handleSubmit}>
+      <div className="eligibility-form-heading">
+        <strong>A quick eligibility check</strong>
+        <span>Choose the ranges that fit you best. No exact figures needed.</span>
+      </div>
+      <div className="eligibility-fields">
+        <label>
+          Age range
+          <select name="ageRange" defaultValue="" required>
+            <option value="" disabled>Select age range</option>
+            {ageRangeOptions.map((option) => (
+              <option value={option.value} key={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Annual income
+          <select name="annualIncomeRange" defaultValue="" required>
+            <option value="" disabled>Select income range</option>
+            {annualIncomeRangeOptions.map((option) => (
+              <option value={option.value} key={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Employment type
+          <select name="employmentType" defaultValue="" required>
+            <option value="" disabled>Select employment type</option>
+            <option value="Salaried">Salaried</option>
+            <option value="Self-Employed">Self-Employed</option>
+            <option value="Others">Others</option>
+          </select>
+        </label>
+        <label>
+          Credit score
+          <select name="creditScoreRange" defaultValue="" required>
+            <option value="" disabled>Select credit-score range</option>
+            {creditScoreRangeOptions.map((option) => (
+              <option value={option.value} key={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {error && <p className="error-message" role="alert">{error}</p>}
+      <button className="eligibility-submit" type="submit">Find my best match <span>↗</span></button>
+      <p className="eligibility-note">Your ranges are only used to filter this fictional sample dataset.</p>
+    </form>
+  );
+}
+
+function CardPreferencesForm({
+  onSubmit,
+}: {
+  onSubmit: (preferences: CardPreferences) => void;
+}) {
+  const [error, setError] = useState("");
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const result = cardPreferencesSchema.safeParse({
+      cardType: formData.get("cardType"),
+      feePreference: formData.get("feePreference"),
+      loungeAccess: formData.get("loungeAccess"),
+    });
+
+    if (!result.success) {
+      setError("Choose an option for each preference to continue.");
+      return;
+    }
+
+    setError("");
+    onSubmit(result.data);
+  }
+
+  return (
+    <form className="eligibility-form" onSubmit={handleSubmit}>
+      <div className="eligibility-form-heading">
+        <strong>What matters most in your card?</strong>
+        <span>Choose your preferences and I’ll find up to five eligible matches.</span>
+      </div>
+      <div className="eligibility-fields">
+        <label>
+          Card type
+          <select name="cardType" defaultValue="" required>
+            <option value="" disabled>Select a card type</option>
+            {cardTypeOptions.map((option) => (
+              <option value={option.value} key={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Annual fee preference
+          <select name="feePreference" defaultValue="" required>
+            <option value="" disabled>Select a fee preference</option>
+            {feePreferenceOptions.map((option) => (
+              <option value={option.value} key={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Lounge access
+          <select name="loungeAccess" defaultValue="" required>
+            <option value="" disabled>Select lounge preference</option>
+            {loungeAccessOptions.map((option) => (
+              <option value={option.value} key={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {error && <p className="error-message" role="alert">{error}</p>}
+      <button className="eligibility-submit" type="submit">Find eligible cards <span>↗</span></button>
+    </form>
+  );
+}
+
 function CardResults({ cards }: { cards: CreditCardSummary[] }) {
+  const tierClasses: Record<string, string> = {
+    "super premium": "tier-super-premium",
+    premium: "tier-premium",
+    mid: "tier-mid",
+    entry: "tier-entry",
+  };
+
   return (
     <div className="card-results">
       {cards.map((card, index) => (
-        <article className="recommendation-card" key={card.id}>
+        <article
+          className={`recommendation-card ${tierClasses[card.tier.trim().toLowerCase()] ?? ""}`}
+          key={card.id}
+        >
           <div className="card-result-top">
             <span className="result-number">{String(index + 1).padStart(2, "0")}</span>
             <span className="tier-label">{card.tier}</span>
@@ -53,6 +222,12 @@ function CardResults({ cards }: { cards: CreditCardSummary[] }) {
               <strong>{card.baseRewardRatePct}%</strong>
             </div>
           </div>
+          <p className="card-eligibility">
+            Eligible: ages {card.minAge}–{card.maxAge} ·{" "}
+            {card.minimumIncome ? `income from ${formatCurrency(card.minimumIncome)}` : "no income minimum"} ·{" "}
+            {card.minimumCreditScore ? `score ${card.minimumCreditScore}+` : "no score minimum"} ·{" "}
+            {card.employmentType}
+          </p>
           {card.acceleratedRewardRatePct > 0 && (
             <p className="card-benefit">
               <span className="sparkle">✳</span>
@@ -80,6 +255,10 @@ export function ChatInterface() {
   const [sessionId, setSessionId] = useState<string>();
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
+  const [eligibilityProfile, setEligibilityProfile] = useState<EligibilityProfile>();
+  const [cardPreferences, setCardPreferences] = useState<CardPreferences>();
+  const [pendingPrompt, setPendingPrompt] = useState("");
+  const [formStep, setFormStep] = useState<RecommendationFormStep>(null);
   const endOfMessages = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -99,31 +278,53 @@ export function ChatInterface() {
     if (initialPrompt) void sendMessage(initialPrompt);
   }, []);
 
-  async function sendMessage(text: string) {
+  function sendMessage(text: string) {
     const message = text.trim();
-    if (!message || isSending) return;
+    if (!message || isSending || formStep) return;
 
     setError("");
     setDraft("");
-    setIsSending(true);
     setMessages((current) => [
       ...current,
       { id: crypto.randomUUID(), role: "user", text: message },
     ]);
 
+    void requestAssistant(message, eligibilityProfile, cardPreferences);
+  }
+
+  async function requestAssistant(
+    message: string,
+    profile?: EligibilityProfile,
+    preferences?: CardPreferences,
+    recommendationSearch = false,
+  ) {
+    setIsSending(true);
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, sessionId }),
+        body: JSON.stringify({
+          message,
+          sessionId,
+          ...(profile ? { eligibilityProfile: profile } : {}),
+          ...(preferences ? { cardPreferences: preferences } : {}),
+          ...(recommendationSearch ? { recommendationSearch: true } : {}),
+        }),
       });
       const result = (await response.json()) as {
         reply?: string;
         cards?: CreditCardSummary[];
         sessionId?: string;
+        requiresEligibility?: boolean;
         error?: string;
       };
       if (!response.ok) throw new Error(result.error ?? "The assistant could not respond.");
+      if (result.requiresEligibility) {
+        if (result.sessionId) setSessionId(result.sessionId);
+        setPendingPrompt(message);
+        setFormStep("eligibility");
+        return;
+      }
       if (!result.reply || !result.sessionId) throw new Error("The assistant returned an incomplete response.");
 
       setSessionId(result.sessionId);
@@ -145,6 +346,24 @@ export function ChatInterface() {
     } finally {
       setIsSending(false);
     }
+  }
+
+  function handleEligibilitySubmit(profile: EligibilityProfile) {
+    setEligibilityProfile(profile);
+    setFormStep("preferences");
+  }
+
+  function handlePreferencesSubmit(preferences: CardPreferences) {
+    if (!pendingPrompt || !eligibilityProfile) {
+      setError("Please start a new recommendation before submitting preferences.");
+      setFormStep(null);
+      return;
+    }
+
+    setCardPreferences(preferences);
+    setPendingPrompt("");
+    setFormStep(null);
+    void requestAssistant(pendingPrompt, eligibilityProfile, preferences, true);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -169,6 +388,10 @@ export function ChatInterface() {
               onClick={() => {
                 setMessages([starterMessage]);
                 setSessionId(undefined);
+                setEligibilityProfile(undefined);
+                setCardPreferences(undefined);
+                setPendingPrompt("");
+                setFormStep(null);
                 setError("");
               }}
               disabled={isSending}
@@ -192,11 +415,27 @@ export function ChatInterface() {
                   <div className={`message-bubble ${message.role}`}>{message.text}</div>
                   {message.cards && message.cards.length > 0 && <CardResults cards={message.cards} />}
                   {message.cards && message.cards.length === 0 && (
-                    <p className="no-results">No matching cards in the sample sheet this time. Try widening your fee or feature preferences.</p>
+                    <p className="no-results">No card matched all of your selected eligibility ranges and preferences. Try broader ranges or different card preferences.</p>
                   )}
                 </div>
               </div>
             ))}
+            {formStep && (
+              <div className="message-row assistant">
+                <div className="message-avatar">✳</div>
+                <div className="message-content eligibility-content">
+                  <div className="message-meta">
+                    MaroPaisa <span>·</span>
+                    {formStep === "eligibility" ? "QUICK ELIGIBILITY CHECK" : "CARD PREFERENCES"}
+                  </div>
+                  {formStep === "eligibility" ? (
+                    <EligibilityForm onSubmit={handleEligibilitySubmit} />
+                  ) : (
+                    <CardPreferencesForm onSubmit={handlePreferencesSubmit} />
+                  )}
+                </div>
+              </div>
+            )}
             {isSending && (
               <div className="message-row assistant">
                 <div className="message-avatar">✳</div>
@@ -218,7 +457,7 @@ export function ChatInterface() {
                     type="button"
                     key={suggestion}
                     onClick={() => void sendMessage(suggestion)}
-                    disabled={isSending}
+                    disabled={isSending || Boolean(formStep)}
                   >
                     {suggestion}<span>↗</span>
                   </button>
@@ -235,7 +474,7 @@ export function ChatInterface() {
                 placeholder="Tell me what you're looking for..."
                 rows={1}
                 maxLength={2000}
-                disabled={isSending}
+                disabled={isSending || Boolean(formStep)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
@@ -243,7 +482,7 @@ export function ChatInterface() {
                   }
                 }}
               />
-              <button className="send-button" type="submit" disabled={!draft.trim() || isSending} aria-label="Send message">
+              <button className="send-button" type="submit" disabled={!draft.trim() || isSending || Boolean(formStep)} aria-label="Send message">
                 ↗
               </button>
             </form>

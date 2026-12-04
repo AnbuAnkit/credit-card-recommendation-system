@@ -1,6 +1,8 @@
 import path from "node:path";
 import ExcelJS from "exceljs";
 import { z } from "zod";
+import { resolveCardPreferences, type CardPreferences } from "@/lib/card-preferences";
+import { matchesEligibility, type EligibilityProfile } from "@/lib/eligibility";
 
 export const searchCriteriaSchema = z.object({
   cardType: z
@@ -29,14 +31,15 @@ export type CreditCardSummary = {
   acceleratedRewardRatePct: number;
   domesticLoungeVisits: number;
   internationalLoungeVisits: number;
+  minAge: number;
+  maxAge: number;
   minimumIncome: number;
+  minimumCreditScore: number;
+  employmentType: string;
   welcomeBenefit: string;
 };
 
-type CreditCard = CreditCardSummary & {
-  searchText: string;
-  minimumCreditScore: number;
-};
+type CreditCard = CreditCardSummary & { searchText: string };
 
 const headerNames = [
   "card_id",
@@ -53,7 +56,10 @@ const headerNames = [
   "domestic_lounge_visits_per_year",
   "intl_lounge_visits_per_year",
   "min_annual_income",
+  "min_age",
+  "max_age",
   "min_credit_score",
+  "employment_type",
   "co_brand_partner",
   "welcome_benefit",
 ] as const;
@@ -122,8 +128,11 @@ function loadCards(): Promise<CreditCard[]> {
         acceleratedRewardRatePct: number(get(row, "accelerated_reward_rate_pct")),
         domesticLoungeVisits: number(get(row, "domestic_lounge_visits_per_year")),
         internationalLoungeVisits: number(get(row, "intl_lounge_visits_per_year")),
+        minAge: number(get(row, "min_age")),
+        maxAge: number(get(row, "max_age")),
         minimumIncome: number(get(row, "min_annual_income")),
         minimumCreditScore: number(get(row, "min_credit_score")),
+        employmentType: text(get(row, "employment_type")),
         welcomeBenefit,
         searchText: [
           name,
@@ -160,14 +169,29 @@ function matchesType(card: CreditCard, cardType: string): boolean {
   return terms.some((term) => card.searchText.includes(term));
 }
 
-export async function searchCreditCards(criteria: SearchCriteria): Promise<{
+export async function searchCreditCards(
+  criteria: SearchCriteria,
+  profile: EligibilityProfile,
+  preferences: CardPreferences,
+): Promise<{
   totalMatches: number;
   cards: CreditCardSummary[];
 }> {
-  const parsedCriteria = searchCriteriaSchema.parse(criteria);
+  const resolvedPreferences = resolveCardPreferences(preferences);
+  const feeCaps = [criteria.maxAnnualFee, resolvedPreferences.maxAnnualFee].filter(
+    (value): value is number => value !== undefined,
+  );
+  const parsedCriteria = searchCriteriaSchema.parse({
+    ...criteria,
+    cardType: resolvedPreferences.cardType ?? criteria.cardType,
+    maxAnnualFee: feeCaps.length ? Math.min(...feeCaps) : undefined,
+    lifetimeFree: criteria.lifetimeFree || resolvedPreferences.lifetimeFree,
+    loungeAccess: criteria.loungeAccess || resolvedPreferences.loungeAccess,
+  });
   const allCards = await (cardsPromise ??= loadCards());
   const matches = allCards.filter((card) => {
     if (!matchesType(card, parsedCriteria.cardType)) return false;
+    if (!matchesEligibility(card, profile)) return false;
     if (
       parsedCriteria.maxAnnualFee !== undefined &&
       card.annualFee > parsedCriteria.maxAnnualFee
@@ -212,6 +236,6 @@ export async function searchCreditCards(criteria: SearchCriteria): Promise<{
 
   return {
     totalMatches: matches.length,
-    cards: matches.slice(0, 5).map(({ searchText: _searchText, minimumCreditScore: _score, ...card }) => card),
+    cards: matches.slice(0, 5).map(({ searchText: _searchText, ...card }) => card),
   };
 }
