@@ -13,7 +13,7 @@ A Next.js credit-card discovery prototype. The frontend and Google ADK agent run
    npm install
    ```
 
-3. Copy `.env.example` to `.env.local` and set your Groq API key:
+3. Create `.env.local` in the project root and add your Groq API key:
 
    ```text
    GROQ_API_KEY=your_groq_api_key
