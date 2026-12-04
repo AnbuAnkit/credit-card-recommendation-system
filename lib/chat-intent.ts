@@ -1,26 +1,25 @@
 import { z } from "zod";
+import { OLLAMA_CHAT_URL, OLLAMA_MODEL } from "@/lib/ollama";
 
 const intentResultSchema = z.object({
   intent: z.enum(["recommendation", "chat"]),
 });
 
-type GroqIntentResponse = {
-  choices?: Array<{ message?: { content?: string | null } }>;
-  error?: { message?: string };
+type OllamaIntentResponse = {
+  message?: { content?: string };
+  error?: string;
 };
 
 export async function isRecommendationRequest(message: string): Promise<boolean> {
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) throw new Error("GROQ_API_KEY is required to classify chat intent.");
-
-  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+  const response = await fetch(OLLAMA_CHAT_URL, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "openai/gpt-oss-120b",
+      model: OLLAMA_MODEL,
+      think: false,
+      stream: false,
       messages: [
         {
           role: "system",
@@ -29,32 +28,32 @@ export async function isRecommendationRequest(message: string): Promise<boolean>
         },
         { role: "user", content: message },
       ],
-      response_format: { type: "json_object" },
-      max_completion_tokens: 48,
-      reasoning_effort: "low",
-      reasoning_format: "hidden",
-      temperature: 0,
+      format: "json",
+      options: {
+        num_predict: 128,
+        temperature: 0,
+      },
     }),
   });
 
-  const result = (await response.json()) as GroqIntentResponse;
+  const result = (await response.json()) as OllamaIntentResponse;
   if (!response.ok) {
-    throw new Error(result.error?.message ?? `Groq intent classification failed with status ${response.status}.`);
+    throw new Error(result.error ?? `Ollama intent classification failed with status ${response.status}.`);
   }
 
-  const content = result.choices?.[0]?.message?.content;
-  if (!content) throw new Error("Groq returned an empty chat-intent classification.");
+  const content = result.message?.content;
+  if (!content) throw new Error("Ollama returned an empty chat-intent classification.");
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(content);
   } catch {
-    throw new Error("Groq returned invalid JSON for chat-intent classification.");
+    throw new Error("Ollama returned invalid JSON for chat-intent classification.");
   }
 
   const intentResult = intentResultSchema.safeParse(parsed);
   if (!intentResult.success) {
-    throw new Error("Groq returned an unsupported chat-intent classification.");
+    throw new Error("Ollama returned an unsupported chat-intent classification.");
   }
 
   return intentResult.data.intent === "recommendation";

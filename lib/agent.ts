@@ -2,7 +2,7 @@ import { FunctionTool, LlmAgent } from "@google/adk";
 import type { CardPreferences } from "@/lib/card-preferences";
 import { searchCriteriaSchema, searchCreditCards } from "@/lib/credit-cards";
 import type { EligibilityProfile } from "@/lib/eligibility";
-import { GroqModel } from "@/lib/groq-model";
+import { OllamaModel } from "@/lib/ollama-model";
 
 export function createRootAgent(
   profile?: EligibilityProfile,
@@ -22,7 +22,7 @@ export function createRootAgent(
 
   return new LlmAgent({
     name: "cardwise_advisor",
-    model: new GroqModel(),
+    model: new OllamaModel(),
     description: "Helps users explore credit cards from the provided spreadsheet.",
     instruction: `You are Cardwise, a friendly credit-card discovery assistant.
 

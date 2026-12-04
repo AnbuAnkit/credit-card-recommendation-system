@@ -70,13 +70,6 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (!process.env.GROQ_API_KEY) {
-    return NextResponse.json(
-      { error: "Add GROQ_API_KEY to your environment to enable the assistant." },
-      { status: 503 },
-    );
-  }
-
   try {
     const shouldSearchCards =
       body.recommendationSearch === true ||

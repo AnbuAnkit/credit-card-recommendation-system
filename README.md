@@ -1,6 +1,6 @@
 # Cardwise
 
-A Next.js credit-card discovery prototype. The frontend and Google ADK agent run on the Node.js server; the agent calls Groq's OpenAI-compatible Chat Completions API with `openai/gpt-oss-120b` and uses an ADK function tool to search `credit_cards_sample.xlsx`.
+A Next.js credit-card discovery prototype. The frontend and Google ADK agent run on the Node.js server; the agent uses Ollama's native chat API with the local `qwen3.5:2b` model, disables model thinking, and uses an ADK function tool to search `credit_cards_sample.xlsx`.
 
 > **Important:** The workbook's `README` sheet says all bank names, card names, and offers are synthetic and fictional. This prototype must not be used to represent or recommend real financial products.
 
@@ -13,11 +13,13 @@ A Next.js credit-card discovery prototype. The frontend and Google ADK agent run
    npm install
    ```
 
-3. Create `.env.local` in the project root and add your Groq API key:
+3. Install and start [Ollama](https://ollama.com), then download the model:
 
    ```text
-   GROQ_API_KEY=your_groq_api_key
+   ollama pull qwen3.5:2b
    ```
+
+   The app uses `http://localhost:11434` by default. To use a different Ollama server or model, set `OLLAMA_BASE_URL` and/or `OLLAMA_MODEL` in `.env.local`.
 
 4. Start the development server:
 
