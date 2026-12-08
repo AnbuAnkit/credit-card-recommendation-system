@@ -1,15 +1,23 @@
+import { mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { env, pipeline, type FeatureExtractionPipeline } from "@huggingface/transformers";
 
 const modelId = process.env.EMBEDDING_MODEL?.trim() || "Xenova/all-MiniLM-L6-v2";
+const cacheDir = process.env.VERCEL
+  ? path.join(tmpdir(), "transformers")
+  : path.join(process.cwd(), ".cache", "transformers");
 
-env.cacheDir = path.join(process.cwd(), ".cache", "transformers");
+env.cacheDir = cacheDir;
 env.allowRemoteModels = true;
 
 let embedderPromise: Promise<FeatureExtractionPipeline> | undefined;
 
 function getEmbedder(): Promise<FeatureExtractionPipeline> {
-  embedderPromise ??= pipeline("feature-extraction", modelId, { dtype: "q8" });
+  embedderPromise ??= (async () => {
+    mkdirSync(cacheDir, { recursive: true });
+    return pipeline("feature-extraction", modelId, { dtype: "q8" });
+  })();
   return embedderPromise;
 }
 

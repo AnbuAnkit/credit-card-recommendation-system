@@ -52,7 +52,7 @@ The policy assistant uses Google ADK with the Groq model adapter and local MiniL
 
 The SQLite database is stored at `.local/insurance-policy.sqlite` by default. Set `POLICY_DB_PATH` to use a different path. If a scanned PDF has no extractable text, ingestion fails and leaves the existing index untouched.
 
-For deployment, commit `.local/insurance-policy.sqlite`. The ingest step checkpoints the database into a standalone SQLite file; production opens it read-only, and the agent queries it only when it needs policy information. SQLite `-wal` and `-shm` sidecar files are temporary and should not be committed.
+For deployment, commit `.local/insurance-policy.sqlite`. The ingest step checkpoints the database into a standalone SQLite file; production opens it read-only, and the agent queries it only when it needs policy information. Vercel caches the embedding model under its writable temporary directory and may download it again after a cold start. SQLite `-wal` and `-shm` sidecar files are temporary and should not be committed.
 
 ## Checks
 
