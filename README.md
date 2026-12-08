@@ -52,6 +52,8 @@ The policy assistant uses Google ADK with the Groq model adapter and local MiniL
 
 The SQLite database is stored at `.local/insurance-policy.sqlite` by default. Set `POLICY_DB_PATH` to use a different path. If a scanned PDF has no extractable text, ingestion fails and leaves the existing index untouched.
 
+For deployment, run `npm run ingest` before deploying and commit `.local/insurance-policy.sqlite`. The ingest step checkpoints the database into a standalone SQLite file; production opens it read-only. SQLite `-wal` and `-shm` sidecar files are temporary and should not be committed.
+
 ## Checks
 
 ```powershell

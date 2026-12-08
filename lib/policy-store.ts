@@ -30,18 +30,22 @@ let database: Database.Database | undefined;
 
 function getDatabase(): Database.Database {
   if (!database) {
-    mkdirSync(path.dirname(policyDatabasePath), { recursive: true });
-    database = new Database(policyDatabasePath);
-    database.pragma("journal_mode = WAL");
-    database.exec(`
-      CREATE TABLE IF NOT EXISTS policy_chunks (
-        id TEXT PRIMARY KEY,
-        source TEXT NOT NULL,
-        page INTEGER NOT NULL,
-        text TEXT NOT NULL,
-        embedding TEXT NOT NULL
-      )
-    `);
+    if (process.env.NODE_ENV === "production") {
+      database = new Database(policyDatabasePath, { readonly: true, fileMustExist: true });
+    } else {
+      mkdirSync(path.dirname(policyDatabasePath), { recursive: true });
+      database = new Database(policyDatabasePath);
+      database.pragma("journal_mode = WAL");
+      database.exec(`
+        CREATE TABLE IF NOT EXISTS policy_chunks (
+          id TEXT PRIMARY KEY,
+          source TEXT NOT NULL,
+          page INTEGER NOT NULL,
+          text TEXT NOT NULL,
+          embedding TEXT NOT NULL
+        )
+      `);
+    }
   }
   return database;
 }
@@ -62,6 +66,11 @@ export function replacePolicyIndex(vectors: PolicyVector[]): void {
     }
   });
   replace(vectors);
+  db.pragma("wal_checkpoint(TRUNCATE)");
+  const journalMode = db.pragma("journal_mode = DELETE", { simple: true });
+  if (journalMode !== "delete") {
+    throw new Error("Could not prepare the policy database as a standalone SQLite file.");
+  }
 }
 
 export async function policyIndexCount(): Promise<number> {

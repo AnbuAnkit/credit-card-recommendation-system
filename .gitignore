@@ -1,7 +1,8 @@
 node_modules/
 .next/
 .cache/
-# .local/
+.local/*
+!.local/insurance-policy.sqlite
 *.tsbuildinfo
 out/
 .env
