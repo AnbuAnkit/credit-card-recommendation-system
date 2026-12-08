@@ -1,4 +1,5 @@
 # MaroPaisa
+
 Deployment: https://credit-card-recommendation-system-m.vercel.app/
 
 A Next.js credit-card discovery prototype. The frontend and Google ADK agent run on the Node.js server; the agent calls Groq's OpenAI-compatible Chat Completions API with `openai/gpt-oss-120b` and uses an ADK function tool to search `credit_cards_sample.xlsx`.
@@ -8,6 +9,7 @@ A Next.js credit-card discovery prototype. The frontend and Google ADK agent run
 ## Architecture
 
 ![Architecture](assets/architecture.png)
+![Agent Architecture](assets/agents.png)
 
 ## Run locally
 
