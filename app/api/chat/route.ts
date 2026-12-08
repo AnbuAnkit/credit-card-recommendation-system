@@ -1,16 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createEvent, Runner, stringifyContent, InMemorySessionService } from "@google/adk";
-import { createRootAgent } from "@/lib/agent";
+import { InMemorySessionService, Runner, stringifyContent } from "@google/adk";
 import { cardPreferencesSchema, type CardPreferences } from "@/lib/card-preferences";
-import { isRecommendationRequest } from "@/lib/chat-intent";
-import { getCardsFromEvent, isCardSearchEvent } from "@/lib/chat-events";
-import { searchCreditCards } from "@/lib/credit-cards";
+import {
+  getCardsFromEvent,
+  isCardEligibilityRequestEvent,
+  isCardSearchEvent,
+} from "@/lib/chat-events";
 import { eligibilityProfileSchema, type EligibilityProfile } from "@/lib/eligibility";
+import { getPolicySourcesFromEvent } from "@/lib/policy-events";
+import { createMasterAgent } from "@/lib/master-agent";
+import type { PolicyMatch } from "@/lib/policy-store";
 
 export const runtime = "nodejs";
 
-const appName = "cardwise";
+const appName = "maropaisa";
 const userId = "local-user";
 const sessionService = new InMemorySessionService();
 
@@ -19,7 +23,6 @@ type ChatRequest = {
   sessionId?: unknown;
   eligibilityProfile?: unknown;
   cardPreferences?: unknown;
-  recommendationSearch?: unknown;
 };
 
 export async function POST(request: Request) {
@@ -38,9 +41,6 @@ export async function POST(request: Request) {
   }
   if (body.sessionId !== undefined && typeof body.sessionId !== "string") {
     return NextResponse.json({ error: "Invalid chat session." }, { status: 400 });
-  }
-  if (body.recommendationSearch !== undefined && typeof body.recommendationSearch !== "boolean") {
-    return NextResponse.json({ error: "Invalid recommendation request." }, { status: 400 });
   }
   let eligibilityProfile: EligibilityProfile | undefined;
   let cardPreferences: CardPreferences | undefined;
@@ -78,16 +78,6 @@ export async function POST(request: Request) {
   }
 
   try {
-    const shouldSearchCards =
-      body.recommendationSearch === true ||
-      await isRecommendationRequest(body.message.trim());
-    if (shouldSearchCards && (!eligibilityProfile || !cardPreferences)) {
-      return NextResponse.json({
-        requiresEligibility: true,
-        sessionId: body.sessionId,
-      });
-    }
-
     const sessionId =
       typeof body.sessionId === "string" && body.sessionId
         ? body.sessionId
@@ -104,57 +94,16 @@ export async function POST(request: Request) {
       await sessionService.createSession({ appName, userId, sessionId });
     }
 
-    if (shouldSearchCards) {
-      if (!eligibilityProfile || !cardPreferences) {
-        throw new Error("Recommendation search requires completed eligibility and preference forms.");
-      }
-
-      const result = await searchCreditCards(
-        { cardType: "general" },
-        eligibilityProfile,
-        cardPreferences,
-      );
-      const reply = result.totalMatches === 0
-        ? "I couldn't find any cards that meet both your eligibility requirements and preferences. You could try broader ranges or adjust your preferences."
-        : `I found ${result.totalMatches} eligible card${result.totalMatches === 1 ? "" : "s"} matching your selected requirements and preferences. Here ${result.cards.length === 1 ? "is the best match" : `are the top ${result.cards.length} matches`}.`;
-
-      const recommendationSession = await sessionService.getSession({
-        appName,
-        userId,
-        sessionId,
-      });
-      if (!recommendationSession) {
-        throw new Error("Recommendation session was not found after creation.");
-      }
-      const invocationId = randomUUID();
-      await sessionService.appendEvent({
-        session: recommendationSession,
-        event: createEvent({
-          author: "user",
-          invocationId,
-          content: { role: "user", parts: [{ text: body.message.trim() }] },
-        }),
-      });
-      await sessionService.appendEvent({
-        session: recommendationSession,
-        event: createEvent({
-          author: "cardwise_advisor",
-          invocationId,
-          content: { role: "model", parts: [{ text: reply }] },
-          turnComplete: true,
-        }),
-      });
-      return NextResponse.json({ reply, cards: result.cards, sessionId });
-    }
-
     const runner = new Runner({
       appName,
-      agent: createRootAgent(eligibilityProfile, cardPreferences),
+      agent: createMasterAgent(eligibilityProfile, cardPreferences),
       sessionService,
     });
     let reply = "";
     let cards: ReturnType<typeof getCardsFromEvent> = [];
     let searchedCards = false;
+    let requiresEligibility = false;
+    const sources: PolicyMatch[] = [];
     for await (const event of runner.runAsync({
       userId,
       sessionId,
@@ -171,14 +120,36 @@ export async function POST(request: Request) {
         searchedCards = true;
         cards = getCardsFromEvent(event);
       }
+      if (isCardEligibilityRequestEvent(event)) requiresEligibility = true;
+      sources.push(...getPolicySourcesFromEvent(event));
+    }
+
+    if (requiresEligibility) {
+      return NextResponse.json({ requiresEligibility: true, sessionId });
     }
 
     if (!reply) {
       throw new Error("The agent completed without returning a text response.");
     }
-    return NextResponse.json({ reply, cards: searchedCards ? cards : undefined, sessionId });
+    const uniqueSources = sources
+      .filter(
+        (source, index, matches) =>
+          matches.findIndex(
+            (match) =>
+              match.source === source.source &&
+              match.page === source.page &&
+              match.text.slice(0, 120) === source.text.slice(0, 120),
+          ) === index,
+      )
+      .slice(0, 5);
+    return NextResponse.json({
+      reply,
+      cards: searchedCards ? cards : undefined,
+      sources: uniqueSources,
+      sessionId,
+    });
   } catch (error) {
-    console.error("Credit card chat request failed:", error);
+    console.error("MaroPaisa chat request failed:", error);
     return NextResponse.json(
       { error: "The assistant could not complete that request. Please try again." },
       { status: 502 },

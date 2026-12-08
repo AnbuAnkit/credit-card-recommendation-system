@@ -1,8 +1,12 @@
-# Cardwise
+# MaroPaisa
 
 A Next.js credit-card discovery prototype. The frontend and Google ADK agent run on the Node.js server; the agent calls Groq's OpenAI-compatible Chat Completions API with `openai/gpt-oss-120b` and uses an ADK function tool to search `credit_cards_sample.xlsx`.
 
 > **Important:** The workbook's `README` sheet says all bank names, card names, and offers are synthetic and fictional. This prototype must not be used to represent or recommend real financial products.
+
+## Architecture
+
+![Architecture](assets/architecture.png)
 
 ## Run locally
 
@@ -28,6 +32,22 @@ A Next.js credit-card discovery prototype. The frontend and Google ADK agent run
 5. Open [http://localhost:3000](http://localhost:3000).
 
 The workbook is read from the project root. Set `CREDIT_CARDS_FILE` to use a different workbook path.
+
+## Insurance policy Q&A
+
+The policy assistant uses Google ADK with the Groq model adapter and local MiniLM embeddings. Vectors and document metadata are stored in a local SQLite database; no Docker or database server is required. The first ingestion downloads the embedding model.
+
+1. Index all PDF files in `datasets/`:
+
+   ```powershell
+   npm run ingest
+   ```
+
+   You can also pass a PDF file or a directory path: `npm run ingest -- "datasets"`.
+
+2. Ensure `GROQ_API_KEY` is set and start the app with `npm run dev`. Open `/chat` for the unified assistant, which routes card questions to the card advisor and insurance questions to the policy guide. The old `/policy` path redirects to `/chat`.
+
+The SQLite database is stored at `.local/insurance-policy.sqlite` by default. Set `POLICY_DB_PATH` to use a different path. If a scanned PDF has no extractable text, ingestion fails and leaves the existing index untouched.
 
 ## Checks
 

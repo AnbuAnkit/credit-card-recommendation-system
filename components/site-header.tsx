@@ -30,9 +30,10 @@ export function SiteHeader() {
         <span>MaroPaisa</span>
       </a>
       <div className="topbar-right">
+        <a className="header-link" href="/chat">Open assistant</a>
         <span className="prototype-badge">
           <span className="status-dot" />
-          Sample data prototype
+          Cards + insurance assistant
         </span>
         <div className="avatar" aria-label="Your profile">A</div>
       </div>

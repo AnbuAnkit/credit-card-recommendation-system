@@ -6,9 +6,9 @@ import { initialChatPromptKey } from "@/lib/chat-navigation";
 import { SiteHeader } from "@/components/site-header";
 
 const promptSuggestions = [
-  "A travel card with lounge access",
-  "Cashback with no annual fee",
-  "A card for fuel expenses",
+  "Recommend a travel card with lounge access",
+  "What is the waiting period for pre-existing conditions?",
+  "Is maternity cover included in my policy?",
 ];
 
 export function LandingPage() {
@@ -36,14 +36,14 @@ export function LandingPage() {
       <SiteHeader />
       <section className="landing-main">
         <div className="landing-content">
-          <div className="landing-eyebrow"><span /> YOUR PERSONAL CARD FINDER</div>
-          <h1 className="landing-title">Find a card that fits <em>your life.</em></h1>
+          <div className="landing-eyebrow"><span /> YOUR PERSONAL FINANCE GUIDE</div>
+          <h1 className="landing-title">Ask about cards <em>or coverage.</em></h1>
           <p className="landing-copy">
-            Tell us what matters most. We&apos;ll compare the options and help you find a card worth exploring.
+            Explore credit cards from our sample data or get answers grounded in the indexed insurance policies.
           </p>
 
           <form className="landing-form" onSubmit={handleSubmit}>
-            <label className="sr-only" htmlFor="landing-prompt">What are you looking for?</label>
+            <label className="sr-only" htmlFor="landing-prompt">Ask about credit cards or insurance</label>
             <textarea
               id="landing-prompt"
               value={prompt}
@@ -51,7 +51,7 @@ export function LandingPage() {
                 setPrompt(event.target.value);
                 setError("");
               }}
-              placeholder="I’m looking for a card with..."
+              placeholder="Ask about cards, rewards, coverage, or claims..."
               rows={2}
               maxLength={2000}
               onKeyDown={(event) => {
@@ -94,18 +94,18 @@ export function LandingPage() {
             </article>
             <article>
               <span>02</span>
-              <strong>Compare your options</strong>
-              <p>We match your preferences against our card data.</p>
+              <strong>Get grounded answers</strong>
+              <p>We search the relevant card data or policy documents.</p>
             </article>
             <article>
               <span>03</span>
-              <strong>Get your top matches</strong>
-              <p>See a focused shortlist with key details up front.</p>
+              <strong>See sources and matches</strong>
+              <p>Review card details or policy citations for your question.</p>
             </article>
           </div>
 
           <p className="landing-disclaimer">
-            Sample data only. This fictional dataset is not a real offer or financial advice.
+            Card data is fictional. Policy answers come from indexed documents and are not insurance advice.
           </p>
         </div>
       </section>

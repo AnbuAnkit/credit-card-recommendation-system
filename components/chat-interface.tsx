@@ -17,13 +17,17 @@ import {
   type CardPreferences,
 } from "@/lib/card-preferences";
 import { initialChatPromptKey } from "@/lib/chat-navigation";
+import type { PolicyMatch } from "@/lib/policy-store";
 import { SiteHeader } from "@/components/site-header";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 type ChatMessage = {
   id: string;
   role: "assistant" | "user";
   text: string;
   cards?: CreditCardSummary[];
+  sources?: PolicyMatch[];
 };
 
 type RecommendationFormStep = "eligibility" | "preferences" | null;
@@ -31,13 +35,14 @@ type RecommendationFormStep = "eligibility" | "preferences" | null;
 const starterMessage: ChatMessage = {
   id: "welcome",
   role: "assistant",
-  text: "Hi! Ask me about cards and rewards, or tell me what you need. If you want a recommendation, I’ll first ask for a few eligibility ranges.",
+  text: "Hi! I can help you explore credit cards or answer questions about indexed insurance policies. Ask away, and I’ll bring in the right specialist.",
 };
 
 const suggestions = [
-  "A travel card with lounge access",
-  "Cashback with no annual fee",
-  "A card for fuel expenses",
+  "Recommend a travel card with lounge access",
+  "Cashback cards with no annual fee",
+  "What is the waiting period for pre-existing conditions?",
+  "Is maternity cover included in the policy?",
 ];
 
 function formatCurrency(value: number): string {
@@ -296,7 +301,6 @@ export function ChatInterface() {
     message: string,
     profile?: EligibilityProfile,
     preferences?: CardPreferences,
-    recommendationSearch = false,
   ) {
     setIsSending(true);
     try {
@@ -308,12 +312,12 @@ export function ChatInterface() {
           sessionId,
           ...(profile ? { eligibilityProfile: profile } : {}),
           ...(preferences ? { cardPreferences: preferences } : {}),
-          ...(recommendationSearch ? { recommendationSearch: true } : {}),
         }),
       });
       const result = (await response.json()) as {
         reply?: string;
         cards?: CreditCardSummary[];
+        sources?: PolicyMatch[];
         sessionId?: string;
         requiresEligibility?: boolean;
         error?: string;
@@ -335,6 +339,7 @@ export function ChatInterface() {
           role: "assistant",
           text: result.reply!,
           cards: result.cards,
+          sources: result.sources,
         },
       ]);
     } catch (sendError) {
@@ -363,7 +368,7 @@ export function ChatInterface() {
     setCardPreferences(preferences);
     setPendingPrompt("");
     setFormStep(null);
-    void requestAssistant(pendingPrompt, eligibilityProfile, preferences, true);
+    void requestAssistant(pendingPrompt, eligibilityProfile, preferences);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -375,12 +380,12 @@ export function ChatInterface() {
     <main className="app-shell">
       <SiteHeader />
       <section className="workspace chat-workspace">
-        <section className="chat-panel" aria-label="Credit card recommendation chat">
+        <section className="chat-panel" aria-label="Credit card and insurance assistant chat">
           <div className="chat-heading">
             <div className="assistant-avatar">✳</div>
             <div>
-              <h2>Your card guide</h2>
-              <p><span className="status-dot" /> Here to help you compare</p>
+              <h2>Your MaroPaisa guide</h2>
+              <p><span className="status-dot" /> Credit cards and insurance policies</p>
             </div>
             <button
               type="button"
@@ -412,10 +417,49 @@ export function ChatInterface() {
                     {message.role === "assistant" && <span>·</span>}
                     {message.role === "assistant" && <span>JUST NOW</span>}
                   </div>
-                  <div className={`message-bubble ${message.role}`}>{message.text}</div>
+                  <div className={`message-bubble ${message.role}`}>
+                    {message.role === "assistant" ? (
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          table: ({ children, ...props }) => (
+                            <div className="markdown-table-wrap">
+                              <table {...props}>{children}</table>
+                            </div>
+                          ),
+                        }}
+                      >
+                        {message.text}
+                      </ReactMarkdown>
+                    ) : (
+                      message.text
+                    )}
+                  </div>
                   {message.cards && message.cards.length > 0 && <CardResults cards={message.cards} />}
                   {message.cards && message.cards.length === 0 && (
                     <p className="no-results">No card matched all of your selected eligibility ranges and preferences. Try broader ranges or different card preferences.</p>
+                  )}
+                  {message.sources && message.sources.length > 0 && (
+                    <details className="policy-sources">
+                      <summary>
+                        {message.sources.length} policy source{message.sources.length === 1 ? "" : "s"}
+                      </summary>
+                      <ul>
+                        {message.sources.map((source, index) => (
+                          <li key={`${source.source}-${source.page}-${index}`}>
+                            <span>
+                              {source.source}
+                              {source.page > 0 ? ` · Page ${source.page}` : ""}
+                            </span>
+                            <p>
+                              {source.text.length > 260
+                                ? `${source.text.slice(0, 260).trimEnd()}…`
+                                : source.text}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
                   )}
                 </div>
               </div>
@@ -451,7 +495,7 @@ export function ChatInterface() {
           <div className="composer-wrap">
             {messages.length === 1 && (
               <div className="suggestions">
-                <span>TRY ASKING</span>
+                <span>TRY ASKING ABOUT CARDS OR INSURANCE</span>
                 {suggestions.map((suggestion) => (
                   <button
                     type="button"
@@ -471,7 +515,7 @@ export function ChatInterface() {
                 id="chat-message"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder="Tell me what you're looking for..."
+                placeholder="Ask about cards, rewards, or insurance coverage..."
                 rows={1}
                 maxLength={2000}
                 disabled={isSending || Boolean(formStep)}
@@ -486,7 +530,7 @@ export function ChatInterface() {
                 ↗
               </button>
             </form>
-            <p className="composer-footnote">AI can make mistakes. This is a fictional sample dataset, not financial advice.</p>
+            <p className="composer-footnote">Card data is fictional. Policy answers are document-based, not insurance or financial advice.</p>
           </div>
         </section>
       </section>

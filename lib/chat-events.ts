@@ -1,6 +1,14 @@
 import type { Event } from "@google/adk";
 import type { CreditCardSummary } from "@/lib/credit-cards";
 
+export const requestCardEligibilityToolName = "request_card_eligibility";
+
+export function isCardEligibilityRequestEvent(event: Event): boolean {
+  return (event.content?.parts ?? []).some(
+    (part) => part.functionResponse?.name === requestCardEligibilityToolName,
+  );
+}
+
 export function isCardSearchEvent(event: Event): boolean {
   return (event.content?.parts ?? []).some(
     (part) => part.functionResponse?.name === "search_credit_cards",

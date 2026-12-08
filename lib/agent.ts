@@ -1,7 +1,9 @@
 import { FunctionTool, LlmAgent } from "@google/adk";
+import { z } from "zod";
 import type { CardPreferences } from "@/lib/card-preferences";
 import { searchCriteriaSchema, searchCreditCards } from "@/lib/credit-cards";
 import type { EligibilityProfile } from "@/lib/eligibility";
+import { requestCardEligibilityToolName } from "@/lib/chat-events";
 import { GroqModel } from "@/lib/groq-model";
 
 export function createRootAgent(
@@ -18,7 +20,15 @@ export function createRootAgent(
           execute: (criteria) => searchCreditCards(criteria, profile, preferences),
         }),
       ]
-    : [];
+    : [
+        new FunctionTool({
+          name: requestCardEligibilityToolName,
+          description:
+            "Ask the chat interface to collect the user's eligibility ranges and preferences before recommending or ranking credit cards.",
+          parameters: z.object({}),
+          execute: () => ({ requiresEligibility: true }),
+        }),
+      ];
 
   return new LlmAgent({
     name: "cardwise_advisor",
@@ -29,8 +39,8 @@ export function createRootAgent(
 The attached workbook contains fictional synthetic sample data, not real bank offers. Never imply that a listed card, issuer, benefit, fee, or eligibility rule is real. Be transparent that matches are from a prototype dataset.
 
 ${profile && preferences
-  ? "  The user has already completed eligibility and preference forms. The search tool applies all selected requirements; do not ask for those details again or request exact values."
-  : "This conversation is general chat and no eligibility profile has been collected. Respond naturally to ordinary questions. Do not recommend specific cards without an eligibility profile; the chat flow will collect one before matching."}
+  ? "The user has already completed eligibility and preference forms. The search tool applies all selected requirements; do not ask for those details again or request exact values."
+  : `No eligibility profile has been collected. For ordinary credit-card questions, respond naturally without searching the card catalog. When the user explicitly asks you to recommend, find, compare, or rank cards, call ${requestCardEligibilityToolName} so the chat can collect eligibility ranges and preferences before any recommendation.`}
 
 ${profile && preferences
   ? "Use the search_credit_cards tool for all card matches; do not invent, modify, or claim workbook details that the tool did not return. The tool returns up to five eligible cards. Explain briefly why they fit, call out key details, and politely say when none match. Do not promise approval."

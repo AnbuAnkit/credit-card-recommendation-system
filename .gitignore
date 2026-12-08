@@ -1,5 +1,7 @@
 node_modules/
 .next/
+.cache/
+.local/
 *.tsbuildinfo
 out/
 .env
@@ -7,3 +9,6 @@ out/
 .env.*.local
 .env.example
 npm-debug.log*
+
+# Local embedding model cache
+.cache/
