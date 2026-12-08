@@ -24,10 +24,30 @@ async function findPdfFiles(directory: string): Promise<string[]> {
 
 async function main() {
   loadEnvFiles();
+  const args = process.argv.slice(2);
+  const force = args.includes("--force");
+  const positionalArgs = args.filter((argument) => argument !== "--force");
+  if (positionalArgs.length > 1) {
+    throw new Error("Provide at most one PDF file or directory path.");
+  }
+
+  const { policyDatabasePath, policyIndexCount } = await import("../lib/policy-store");
+  const existingChunks = await policyIndexCount();
+  if (existingChunks > 0 && !force) {
+    console.log(
+      `Policy index already contains ${existingChunks} chunks in "${policyDatabasePath}"; skipping. Use "npm run ingest -- --force" to rebuild it.`,
+    );
+    return;
+  }
+
+  if (existingChunks > 0) {
+    console.log(`Rebuilding the existing ${existingChunks}-chunk policy index.`);
+  }
+
   const { ingestPolicyPdfs } = await import("../lib/policy-ingest");
 
-  const datasetPath = process.argv[2]
-    ? path.resolve(process.argv[2])
+  const datasetPath = positionalArgs[0]
+    ? path.resolve(positionalArgs[0])
     : path.join(process.cwd(), "datasets");
   const pathInfo = await stat(datasetPath);
   const pdfPaths = pathInfo.isDirectory()

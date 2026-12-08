@@ -35,7 +35,6 @@ function getDatabase(): Database.Database {
     } else {
       mkdirSync(path.dirname(policyDatabasePath), { recursive: true });
       database = new Database(policyDatabasePath);
-      database.pragma("journal_mode = WAL");
       database.exec(`
         CREATE TABLE IF NOT EXISTS policy_chunks (
           id TEXT PRIMARY KEY,

@@ -30,7 +30,7 @@ Answer rules:
 - Cite the document filename and page of every excerpt you rely on, for example "(ultimate-care-policy-wording.pdf, page 12)".
 - Quote at most one short phrase per excerpt; otherwise paraphrase clearly.
 - If the excerpts do not contain the answer, say you could not find it in the policy wording and suggest a better-scoped question. Do not speculate.
-- If the search tool reports that no documents are indexed, tell the user to run \`npm run ingest\` before asking policy questions.
+- If the search tool reports that no documents are indexed, tell the user that policy documents are currently unavailable and to contact the site operator. Do not instruct users to run maintenance commands.
 - If excerpts conflict, point out the conflict and cite both pages.
 - You are not a lawyer or insurance advisor: explain what the document says, and recommend confirming details with the insurer for decisions.
 

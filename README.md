@@ -46,13 +46,13 @@ The policy assistant uses Google ADK with the Groq model adapter and local MiniL
    npm run ingest
    ```
 
-   You can also pass a PDF file or a directory path: `npm run ingest -- "datasets"`.
+   The command skips ingestion when the index already contains chunks. Use `npm run ingest -- --force` to rebuild it after changing the PDFs. You can also pass a PDF file or a directory path: `npm run ingest -- "datasets"`.
 
 2. Ensure `GROQ_API_KEY` is set and start the app with `npm run dev`. Open `/chat` for the unified assistant, which routes card questions to the card advisor and insurance questions to the policy guide. The old `/policy` path redirects to `/chat`.
 
 The SQLite database is stored at `.local/insurance-policy.sqlite` by default. Set `POLICY_DB_PATH` to use a different path. If a scanned PDF has no extractable text, ingestion fails and leaves the existing index untouched.
 
-For deployment, run `npm run ingest` before deploying and commit `.local/insurance-policy.sqlite`. The ingest step checkpoints the database into a standalone SQLite file; production opens it read-only. SQLite `-wal` and `-shm` sidecar files are temporary and should not be committed.
+For deployment, commit `.local/insurance-policy.sqlite`. The ingest step checkpoints the database into a standalone SQLite file; production opens it read-only, and the agent queries it only when it needs policy information. SQLite `-wal` and `-shm` sidecar files are temporary and should not be committed.
 
 ## Checks
 
