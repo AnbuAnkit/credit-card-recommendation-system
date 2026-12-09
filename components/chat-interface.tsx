@@ -252,7 +252,7 @@ function InsuranceRecommendationForm({ onSubmit }: { onSubmit: () => void }) {
   }
 
   return (
-    <form className="eligibility-form" onSubmit={handleSubmit}>
+    <form className="eligibility-form insurance-recommendation-form" onSubmit={handleSubmit}>
       <div className="eligibility-form-heading">
         <strong>A few details before we show the policies</strong>
         <span>These answers stay in this form and aren&apos;t sent to the assistant.</span>
