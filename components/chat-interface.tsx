@@ -17,6 +17,7 @@ import {
   type CardPreferences,
 } from "@/lib/card-preferences";
 import { initialChatPromptKey } from "@/lib/chat-navigation";
+import { chatDomainLabels, chatDomains, type ChatDomain } from "@/lib/chat-domain";
 import type { PolicyMatch } from "@/lib/policy-store";
 import { SiteHeader } from "@/components/site-header";
 import ReactMarkdown from "react-markdown";
@@ -35,15 +36,19 @@ type RecommendationFormStep = "eligibility" | "preferences" | null;
 const starterMessage: ChatMessage = {
   id: "welcome",
   role: "assistant",
-  text: "Hi! I can help you explore credit cards or answer questions about indexed insurance policies. Ask away, and I’ll bring in the right specialist.",
+  text: "Hi! What are you looking for today?",
 };
 
-const suggestions = [
-  "Recommend a travel card with lounge access",
-  "Cashback cards with no annual fee",
-  "What is the waiting period for pre-existing conditions?",
-  "Is maternity cover included in the policy?",
-];
+const suggestionsByDomain: Record<ChatDomain, string[]> = {
+  "credit-card": [
+    "Recommend a travel card with lounge access",
+    "Cashback cards with no annual fee",
+  ],
+  insurance: [
+    "What is the waiting period for pre-existing conditions?",
+    "Is maternity cover included in the policy?",
+  ],
+};
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-IN", {
@@ -257,6 +262,7 @@ function CardResults({ cards }: { cards: CreditCardSummary[] }) {
 export function ChatInterface() {
   const [messages, setMessages] = useState<ChatMessage[]>([starterMessage]);
   const [draft, setDraft] = useState("");
+  const [selectedDomain, setSelectedDomain] = useState<ChatDomain>();
   const [sessionId, setSessionId] = useState<string>();
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
@@ -280,12 +286,26 @@ export function ChatInterface() {
       return;
     }
 
-    if (initialPrompt) void sendMessage(initialPrompt);
+    if (initialPrompt) setPendingPrompt(initialPrompt);
   }, []);
 
-  function sendMessage(text: string) {
+  function chooseDomain(domain: ChatDomain) {
+    if (selectedDomain || isSending) return;
+
+    setSelectedDomain(domain);
+    setError("");
+    const prompt = pendingPrompt;
+    setPendingPrompt("");
+    if (prompt) void sendMessage(prompt, domain);
+  }
+
+  function sendMessage(text: string, domain = selectedDomain) {
     const message = text.trim();
     if (!message || isSending || formStep) return;
+    if (!domain) {
+      setError("Choose Insurance or Credit Card before sending a message.");
+      return;
+    }
 
     setError("");
     setDraft("");
@@ -294,11 +314,12 @@ export function ChatInterface() {
       { id: crypto.randomUUID(), role: "user", text: message },
     ]);
 
-    void requestAssistant(message, eligibilityProfile, cardPreferences);
+    void requestAssistant(message, domain, eligibilityProfile, cardPreferences);
   }
 
   async function requestAssistant(
     message: string,
+    domain: ChatDomain,
     profile?: EligibilityProfile,
     preferences?: CardPreferences,
   ) {
@@ -309,6 +330,7 @@ export function ChatInterface() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message,
+          domain,
           sessionId,
           ...(profile ? { eligibilityProfile: profile } : {}),
           ...(preferences ? { cardPreferences: preferences } : {}),
@@ -359,7 +381,7 @@ export function ChatInterface() {
   }
 
   function handlePreferencesSubmit(preferences: CardPreferences) {
-    if (!pendingPrompt || !eligibilityProfile) {
+    if (!pendingPrompt || !eligibilityProfile || !selectedDomain) {
       setError("Please start a new recommendation before submitting preferences.");
       setFormStep(null);
       return;
@@ -368,7 +390,7 @@ export function ChatInterface() {
     setCardPreferences(preferences);
     setPendingPrompt("");
     setFormStep(null);
-    void requestAssistant(pendingPrompt, eligibilityProfile, preferences);
+    void requestAssistant(pendingPrompt, selectedDomain, eligibilityProfile, preferences);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -392,6 +414,7 @@ export function ChatInterface() {
               className="reset-button"
               onClick={() => {
                 setMessages([starterMessage]);
+                setSelectedDomain(undefined);
                 setSessionId(undefined);
                 setEligibilityProfile(undefined);
                 setCardPreferences(undefined);
@@ -435,6 +458,26 @@ export function ChatInterface() {
                       message.text
                     )}
                   </div>
+                  {message.id === starterMessage.id && !selectedDomain && (
+                    <div className="chat-domain-options" role="group" aria-label="Choose what you need help with">
+                      {chatDomains.map((domain) => (
+                        <button
+                          type="button"
+                          className="chat-domain-button"
+                          key={domain}
+                          onClick={() => chooseDomain(domain)}
+                          disabled={isSending}
+                        >
+                          {chatDomainLabels[domain]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {message.id === starterMessage.id && selectedDomain && (
+                    <p className="chat-domain-selected">
+                      {chatDomainLabels[selectedDomain]} selected. Ask away!
+                    </p>
+                  )}
                   {message.cards && message.cards.length > 0 && <CardResults cards={message.cards} />}
                   {message.cards && message.cards.length === 0 && (
                     <p className="no-results">No card matched all of your selected eligibility ranges and preferences. Try broader ranges or different card preferences.</p>
@@ -493,10 +536,10 @@ export function ChatInterface() {
           </div>
 
           <div className="composer-wrap">
-            {messages.length === 1 && (
+            {messages.length === 1 && selectedDomain && (
               <div className="suggestions">
-                <span>TRY ASKING ABOUT CARDS OR INSURANCE</span>
-                {suggestions.map((suggestion) => (
+                <span>TRY ASKING</span>
+                {suggestionsByDomain[selectedDomain].map((suggestion) => (
                   <button
                     type="button"
                     key={suggestion}
@@ -509,27 +552,29 @@ export function ChatInterface() {
               </div>
             )}
             {error && <p className="error-message" role="alert">{error}</p>}
-            <form className="composer" onSubmit={handleSubmit}>
-              <label className="sr-only" htmlFor="chat-message">Your message</label>
-              <textarea
-                id="chat-message"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder="Ask about cards, rewards, or insurance coverage..."
-                rows={1}
-                maxLength={2000}
-                disabled={isSending || Boolean(formStep)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    void sendMessage(draft);
-                  }
-                }}
-              />
-              <button className="send-button" type="submit" disabled={!draft.trim() || isSending || Boolean(formStep)} aria-label="Send message">
-                ↗
-              </button>
-            </form>
+            {selectedDomain && (
+              <form className="composer" onSubmit={handleSubmit}>
+                <label className="sr-only" htmlFor="chat-message">Your message</label>
+                <textarea
+                  id="chat-message"
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  placeholder={`Ask about ${selectedDomain === "insurance" ? "insurance" : "credit cards"}...`}
+                  rows={1}
+                  maxLength={2000}
+                  disabled={isSending || Boolean(formStep)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      void sendMessage(draft);
+                    }
+                  }}
+                />
+                <button className="send-button" type="submit" disabled={!draft.trim() || isSending || Boolean(formStep)} aria-label="Send message">
+                  ↗
+                </button>
+              </form>
+            )}
             <p className="composer-footnote">Card data is fictional. Policy answers are document-based, not insurance or financial advice.</p>
           </div>
         </section>

@@ -8,6 +8,7 @@ import {
   isCardSearchEvent,
 } from "@/lib/chat-events";
 import { eligibilityProfileSchema, type EligibilityProfile } from "@/lib/eligibility";
+import { chatDomainSchema } from "@/lib/chat-domain";
 import { getPolicySourcesFromEvent } from "@/lib/policy-events";
 import { createMasterAgent } from "@/lib/master-agent";
 import type { PolicyMatch } from "@/lib/policy-store";
@@ -21,6 +22,7 @@ const sessionService = new InMemorySessionService();
 type ChatRequest = {
   message?: unknown;
   sessionId?: unknown;
+  domain?: unknown;
   eligibilityProfile?: unknown;
   cardPreferences?: unknown;
 };
@@ -42,6 +44,14 @@ export async function POST(request: Request) {
   if (body.sessionId !== undefined && typeof body.sessionId !== "string") {
     return NextResponse.json({ error: "Invalid chat session." }, { status: 400 });
   }
+  const domainResult = chatDomainSchema.safeParse(body.domain);
+  if (!domainResult.success) {
+    return NextResponse.json(
+      { error: "Choose Insurance or Credit Card before chatting." },
+      { status: 400 },
+    );
+  }
+  const domain = domainResult.data;
   let eligibilityProfile: EligibilityProfile | undefined;
   let cardPreferences: CardPreferences | undefined;
   if (body.eligibilityProfile !== undefined) {
@@ -96,7 +106,7 @@ export async function POST(request: Request) {
 
     const runner = new Runner({
       appName,
-      agent: createMasterAgent(eligibilityProfile, cardPreferences),
+      agent: createMasterAgent(domain, eligibilityProfile, cardPreferences),
       sessionService,
     });
     let reply = "";

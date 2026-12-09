@@ -398,6 +398,21 @@ button { cursor: pointer; }
 }
 .message-bubble.user { border-color: #9a1e30; border-radius: 13px 4px 13px 13px; background: #9a1e30; color: #fffaf3; }
 .message-bubble.assistant { white-space: normal; overflow-wrap: anywhere; }
+.chat-domain-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chat-domain-button {
+  flex: 1 1 120px;
+  padding: 9px 14px;
+  border: 1px solid #9a1e30;
+  border-radius: 8px;
+  background: #9a1e30;
+  color: #fffaf3;
+  font-size: 11px;
+  font-weight: 700;
+  transition: background .15s, transform .15s;
+}
+.chat-domain-button:hover:not(:disabled) { transform: translateY(-1px); background: #791528; }
+.chat-domain-button:disabled { cursor: default; opacity: .6; }
+.chat-domain-selected { margin: 10px 0 0; color: #8d7b70; font-size: 10px; }
 .message-bubble.assistant > :first-child { margin-top: 0; }
 .message-bubble.assistant > :last-child { margin-bottom: 0; }
 .message-bubble.assistant p { margin: 0 0 10px; }
