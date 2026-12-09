@@ -131,115 +131,24 @@ button { cursor: pointer; }
   font-size: 14px;
   line-height: 1.7;
 }
-.landing-form {
-  max-width: 710px;
-  margin: 34px auto 0;
-  padding: 13px 15px 11px;
-  border: 1px solid #e8d9bf;
-  border-radius: 15px;
-  background: #fffefa;
-  box-shadow: 0 12px 35px rgba(83, 40, 29, .08);
-  text-align: left;
-  transition: border-color .15s, box-shadow .15s;
-}
-.landing-form:focus-within {
-  border-color: #d4ae5e;
-  box-shadow: 0 0 0 3px rgba(180, 130, 43, .1), 0 12px 35px rgba(83, 40, 29, .07);
-}
-.landing-form textarea {
-  display: block;
-  width: 100%;
-  min-height: 62px;
-  resize: vertical;
-  padding: 6px 5px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.landing-form textarea::placeholder { color: #a29388; }
-.landing-form-bottom {
-  display: flex;
-  justify-content: space-between;
+.landing-chat-now {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
-  padding: 8px 3px 0;
-  border-top: 1px solid #f1e9dd;
-  color: #9a8b7f;
-  font-size: 10px;
-}
-.landing-submit {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
+  margin-top: 30px;
+  padding: 13px 22px;
   border: 0;
   border-radius: 10px;
   background: #9a1e30;
   color: #fffaf3;
-  font-size: 18px;
+  font-size: 14px;
+  font-weight: 700;
   transition: background .15s, transform .15s;
 }
-.landing-submit:hover:not(:disabled) { transform: translateY(-1px); background: #791528; }
-.landing-submit:disabled { cursor: default; background: #eee3d2; color: #aa9b8c; }
-.landing-error { margin-top: 12px; }
-.landing-suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  max-width: 740px;
-  margin: 22px auto 0;
-}
-.landing-suggestions > span {
-  flex-basis: 100%;
-  margin-bottom: 2px;
-  color: #a09287;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-.landing-suggestions button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid #eee2d0;
-  border-radius: 8px;
-  background: #fffefa;
-  color: #72574c;
-  font-size: 10px;
-  transition: background .15s, border-color .15s;
-}
-.landing-suggestions button:hover { border-color: #d9b66f; background: #fff8e9; }
-.landing-suggestions button span { color: #ad7b2b; font-size: 12px; }
-.landing-steps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 56px auto 0;
-  text-align: left;
-}
-.landing-steps article {
-  padding: 17px 18px;
-  border: 1px solid #eee3d3;
-  border-radius: 12px;
-  background: rgba(255, 253, 249, .72);
-}
-.landing-steps article > span {
-  display: block;
-  margin-bottom: 13px;
-  color: #b2812e;
-  font: 700 10px "Manrope", sans-serif;
-  letter-spacing: .8px;
-}
-.landing-steps strong { display: block; color: #55343a; font-size: 12px; }
-.landing-steps p { margin: 6px 0 0; color: #88766a; font-size: 10px; line-height: 1.55; }
-.landing-disclaimer { margin: 22px 0 0; color: #a09287; font-size: 9px; }
+.landing-chat-now:hover { transform: translateY(-1px); background: #791528; }
+.landing-chat-now:focus-visible { outline: 3px solid rgba(154, 30, 48, .3); outline-offset: 3px; }
+.landing-chat-now span { font-size: 17px; }
 
 .intro-panel {
   position: relative;
@@ -416,8 +325,8 @@ button { cursor: pointer; }
 .insurance-choice-options { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
 .insurance-policy-list { display: grid; gap: 8px; margin: 11px 0 0; padding: 0; list-style: none; }
 .insurance-policy-list li { margin: 0; }
-.insurance-policy-button { display: block; min-width: 210px; max-width: 100%; padding: 11px 14px; border: 1px solid #eee2d0; border-radius: 7px; background: #fffefa; color: #72574c; font: inherit; font-size: 12px; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
-.insurance-policy-button:hover { border-color: #d9b66f; background: #fff8e9; }
+.insurance-policy-button { display: block; min-width: 210px; max-width: 100%; padding: 11px 14px; border: 1px solid #eee2d0; border-radius: 7px; background: #fffefa; color: #72574c; font: inherit; font-size: 12px; text-align: left; cursor: pointer; box-shadow: 0 4px 10px rgba(101, 19, 34, .16); transition: background .15s, border-color .15s, box-shadow .15s; }
+.insurance-policy-button:hover { border-color: #d9b66f; background: #fff8e9; box-shadow: 0 6px 14px rgba(101, 19, 34, .24); }
 .insurance-policy-button:focus-visible { outline: 2px solid #9a1e30; outline-offset: 2px; }
 .insurance-choice-button {
   padding: 8px 10px;
@@ -534,6 +443,20 @@ button { cursor: pointer; }
 .insurance-recommendation-form .insurance-condition-option { font-size: 11px; }
 .insurance-recommendation-form .eligibility-submit { padding: 12px 15px; font-size: 12px; }
 
+.landing-chat-now,
+.chat-domain-button,
+.insurance-choice-button.primary,
+.eligibility-submit,
+.send-button { box-shadow: 0 4px 10px rgba(101, 19, 34, .22); }
+.landing-chat-now:hover,
+.chat-domain-button:hover:not(:disabled),
+.insurance-choice-button.primary:hover:not(:disabled),
+.eligibility-submit:hover,
+.send-button:hover:not(:disabled) { box-shadow: 0 6px 14px rgba(101, 19, 34, .3); }
+.chat-domain-button:disabled,
+.insurance-choice-button.primary:disabled,
+.send-button:disabled { box-shadow: none; }
+
 .card-results { display: grid; gap: 8px; margin-top: 11px; }
 .recommendation-card { padding: 13px 14px 12px; border: 1px solid #eee3d3; border-radius: 11px; background: #fffefa; box-shadow: 0 4px 14px rgba(83, 40, 29, .045); }
 .recommendation-card.tier-super-premium {
@@ -629,7 +552,6 @@ button { cursor: pointer; }
   .workspace { grid-template-columns: minmax(275px, .75fr) minmax(420px, 1.25fr); }
   .chat-workspace { grid-template-columns: minmax(0, 1fr); }
   .landing-main { padding-top: 54px; }
-  .landing-steps { margin-top: 42px; }
   .intro-panel { padding: 48px 28px 25px; }
   .chat-heading, .conversation { padding-left: 22px; padding-right: 22px; }
   .composer-wrap { padding-left: 22px; padding-right: 22px; }
@@ -643,15 +565,7 @@ button { cursor: pointer; }
   .landing-main { padding: 40px 0 28px; }
   .landing-title { margin-top: 16px; font-size: 38px; letter-spacing: -1.7px; }
   .landing-copy { font-size: 12px; }
-  .landing-form { margin-top: 25px; padding: 10px 11px; }
-  .landing-form textarea { min-height: 58px; font-size: 12px; }
-  .landing-suggestions { gap: 7px; margin-top: 18px; }
-  .landing-suggestions button { font-size: 9px; }
-  .landing-steps { grid-template-columns: 1fr; gap: 8px; margin-top: 32px; }
-  .landing-steps article { padding: 12px 14px; }
-  .landing-steps article > span { display: inline-block; margin: 0 8px 0 0; }
-  .landing-steps strong { display: inline; }
-  .landing-steps p { margin: 5px 0 0; }
+  .landing-chat-now { margin-top: 24px; }
   .workspace { display: flex; flex-direction: column; min-height: calc(100vh - 92px); margin-top: 14px; border-radius: 15px; }
   .chat-workspace { margin-top: 14px; }
   .intro-panel { min-height: auto; padding: 28px 22px 20px; }
