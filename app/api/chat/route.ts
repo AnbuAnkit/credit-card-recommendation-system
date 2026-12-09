@@ -8,9 +8,10 @@ import {
   isCardSearchEvent,
 } from "@/lib/chat-events";
 import { eligibilityProfileSchema, type EligibilityProfile } from "@/lib/eligibility";
+import { chatDomainSchema } from "@/lib/chat-domain";
 import { getPolicySourcesFromEvent } from "@/lib/policy-events";
 import { createMasterAgent } from "@/lib/master-agent";
-import type { PolicyMatch } from "@/lib/policy-store";
+import { getIndexedPolicyNames, type PolicyMatch } from "@/lib/policy-store";
 
 export const runtime = "nodejs";
 
@@ -21,6 +22,8 @@ const sessionService = new InMemorySessionService();
 type ChatRequest = {
   message?: unknown;
   sessionId?: unknown;
+  domain?: unknown;
+  intent?: unknown;
   eligibilityProfile?: unknown;
   cardPreferences?: unknown;
 };
@@ -33,14 +36,37 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
   }
 
-  if (typeof body.message !== "string" || !body.message.trim() || body.message.length > 2000) {
-    return NextResponse.json(
-      { error: "Enter a message between 1 and 2,000 characters." },
-      { status: 400 },
-    );
+  if (body.intent !== undefined && body.intent !== "introduction") {
+    return NextResponse.json({ error: "Invalid chat request intent." }, { status: 400 });
+  }
+  const isIntroduction = body.intent === "introduction";
+  let message: string;
+  if (isIntroduction) {
+    message = "";
+  } else {
+    if (typeof body.message !== "string" || !body.message.trim() || body.message.length > 2000) {
+      return NextResponse.json(
+        { error: "Enter a message between 1 and 2,000 characters." },
+        { status: 400 },
+      );
+    }
+    message = body.message.trim();
   }
   if (body.sessionId !== undefined && typeof body.sessionId !== "string") {
     return NextResponse.json({ error: "Invalid chat session." }, { status: 400 });
+  }
+  const domainResult = chatDomainSchema.safeParse(body.domain);
+  if (!domainResult.success) {
+    return NextResponse.json(
+      { error: "Choose Insurance or Credit Card before chatting." },
+      { status: 400 },
+    );
+  }
+  const domain = domainResult.data;
+  const availablePolicies =
+    isIntroduction && domain === "insurance" ? getIndexedPolicyNames() : undefined;
+  if (isIntroduction) {
+    message = `Introduce yourself as the ${domain === "insurance" ? "insurance" : "credit-card"} specialist, briefly explain what you can help with, and ask what the user is looking for in that area.`;
   }
   let eligibilityProfile: EligibilityProfile | undefined;
   let cardPreferences: CardPreferences | undefined;
@@ -96,7 +122,12 @@ export async function POST(request: Request) {
 
     const runner = new Runner({
       appName,
-      agent: createMasterAgent(eligibilityProfile, cardPreferences),
+      agent: createMasterAgent(
+        domain,
+        eligibilityProfile,
+        cardPreferences,
+        isIntroduction,
+      ),
       sessionService,
     });
     let reply = "";
@@ -107,7 +138,7 @@ export async function POST(request: Request) {
     for await (const event of runner.runAsync({
       userId,
       sessionId,
-      newMessage: { role: "user", parts: [{ text: body.message.trim() }] },
+      newMessage: { role: "user", parts: [{ text: message }] },
     })) {
       if (event.errorMessage) {
         throw new Error(
@@ -146,10 +177,27 @@ export async function POST(request: Request) {
       reply,
       cards: searchedCards ? cards : undefined,
       sources: uniqueSources,
+      availablePolicies,
       sessionId,
     });
   } catch (error) {
     console.error("MaroPaisa chat request failed:", error);
+    const errorMessage = error instanceof Error ? error.message : "";
+    if (/rate limit/i.test(errorMessage)) {
+      const retryDelay = errorMessage.match(/try again in\s+([\d.]+)\s*s\b/i)?.[1];
+      const retryAfter = retryDelay ? String(Math.ceil(Number(retryDelay))) : undefined;
+      return NextResponse.json(
+        {
+          error: retryAfter
+            ? `The assistant is busy. Please try again in about ${retryAfter} seconds.`
+            : "The assistant is temporarily busy. Please try again shortly.",
+        },
+        {
+          status: 429,
+          ...(retryAfter ? { headers: { "Retry-After": retryAfter } } : {}),
+        },
+      );
+    }
     return NextResponse.json(
       { error: "The assistant could not complete that request. Please try again." },
       { status: 502 },

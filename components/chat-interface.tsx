@@ -16,7 +16,16 @@ import {
   loungeAccessOptions,
   type CardPreferences,
 } from "@/lib/card-preferences";
+import {
+  healthConditionOptions,
+  insuranceGenderOptions,
+  insuranceLocationOptions,
+  insuranceMemberOptions,
+  insuranceRecommendationSchema,
+  type InsuranceHealthCondition,
+} from "@/lib/insurance-recommendation";
 import { initialChatPromptKey } from "@/lib/chat-navigation";
+import { chatDomainLabels, chatDomains, type ChatDomain } from "@/lib/chat-domain";
 import type { PolicyMatch } from "@/lib/policy-store";
 import { SiteHeader } from "@/components/site-header";
 import ReactMarkdown from "react-markdown";
@@ -30,20 +39,25 @@ type ChatMessage = {
   sources?: PolicyMatch[];
 };
 
-type RecommendationFormStep = "eligibility" | "preferences" | null;
+type RecommendationFormStep = "eligibility" | "preferences" | "insurance" | null;
+type InsuranceStage = "waiting" | "category" | "form" | "policies" | "chat" | null;
 
 const starterMessage: ChatMessage = {
   id: "welcome",
   role: "assistant",
-  text: "Hi! I can help you explore credit cards or answer questions about indexed insurance policies. Ask away, and I’ll bring in the right specialist.",
+  text: "Hi! What are you looking for today?",
 };
 
-const suggestions = [
-  "Recommend a travel card with lounge access",
-  "Cashback cards with no annual fee",
-  "What is the waiting period for pre-existing conditions?",
-  "Is maternity cover included in the policy?",
-];
+const suggestionsByDomain: Record<ChatDomain, string[]> = {
+  "credit-card": [
+    "Recommend a travel card with lounge access",
+    "Cashback cards with no annual fee",
+  ],
+  insurance: [
+    "What is the waiting period for pre-existing conditions?",
+    "Is maternity cover included in the policy?",
+  ],
+};
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-IN", {
@@ -196,6 +210,140 @@ function CardPreferencesForm({
   );
 }
 
+function InsuranceRecommendationForm({ onSubmit }: { onSubmit: () => void }) {
+  const [error, setError] = useState("");
+  const [healthConditions, setHealthConditions] = useState<InsuranceHealthCondition[]>([]);
+  const [otherCondition, setOtherCondition] = useState("");
+  const [location, setLocation] = useState("");
+
+  function handleHealthConditionChange(
+    condition: InsuranceHealthCondition,
+    checked: boolean,
+  ) {
+    setHealthConditions((current) => {
+      if (condition === "none") return checked ? ["none"] : [];
+      const applicableConditions = current.filter((value) => value !== "none");
+      return checked
+        ? [...applicableConditions, condition]
+        : applicableConditions.filter((value) => value !== condition);
+    });
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const result = insuranceRecommendationSchema.safeParse({
+      member: formData.get("member"),
+      age: Number(formData.get("age")),
+      gender: formData.get("gender"),
+      location: formData.get("location"),
+      otherLocation: formData.get("otherLocation") ?? undefined,
+      healthConditions,
+      otherCondition,
+    });
+
+    if (!result.success) {
+      setError(result.error.issues[0]?.message ?? "Complete each field before continuing.");
+      return;
+    }
+
+    setError("");
+    onSubmit();
+  }
+
+  return (
+    <form className="eligibility-form insurance-recommendation-form" onSubmit={handleSubmit}>
+      <div className="eligibility-form-heading">
+        <strong>A few details before we show the policies</strong>
+        <span>These answers stay in this form and aren&apos;t sent to the assistant.</span>
+      </div>
+      <div className="eligibility-fields">
+        <label>
+          Who are you buying for?
+          <select name="member" defaultValue="" required>
+            <option value="" disabled>Select member</option>
+            {insuranceMemberOptions.map((option) => (
+              <option value={option.value} key={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Age
+          <select name="age" defaultValue="" required>
+            <option value="" disabled>Select age</option>
+            {Array.from({ length: 99 - 18 + 1 }, (_, index) => index + 18).map((age) => (
+              <option value={age} key={age}>{age}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Gender
+          <select name="gender" defaultValue="" required>
+            <option value="" disabled>Select gender</option>
+            {insuranceGenderOptions.map((option) => (
+              <option value={option.value} key={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Location
+          <select
+            name="location"
+            value={location}
+            onChange={(event) => setLocation(event.target.value)}
+            required
+          >
+            <option value="" disabled>Select city</option>
+            {insuranceLocationOptions.map((location) => (
+              <option value={location} key={location}>{location}</option>
+            ))}
+            <option value="others">Others</option>
+          </select>
+        </label>
+        {location === "others" && (
+          <label>
+            Enter your location
+            <input name="otherLocation" type="text" maxLength={120} required />
+          </label>
+        )}
+        <fieldset className="insurance-health-fieldset">
+          <legend>Health conditions (select all that apply)</legend>
+          <div className="insurance-health-options">
+            {healthConditionOptions.map((condition) => (
+              <label className="insurance-condition-option" key={condition.value}>
+                <input
+                  type="checkbox"
+                  checked={healthConditions.includes(condition.value)}
+                  onChange={(event) =>
+                    handleHealthConditionChange(condition.value, event.target.checked)
+                  }
+                />
+                {condition.label}
+              </label>
+            ))}
+          </div>
+          {healthConditions.includes("others") && (
+            <label className="insurance-other-condition">
+              Describe the other condition
+              <input
+                type="text"
+                value={otherCondition}
+                onChange={(event) => setOtherCondition(event.target.value)}
+                maxLength={120}
+                required
+              />
+            </label>
+          )}
+        </fieldset>
+      </div>
+      {error && <p className="error-message" role="alert">{error}</p>}
+      <button className="eligibility-submit" type="submit">
+        Show available policies <span>↗</span>
+      </button>
+    </form>
+  );
+}
+
 function CardResults({ cards }: { cards: CreditCardSummary[] }) {
   const tierClasses: Record<string, string> = {
     "super premium": "tier-super-premium",
@@ -257,6 +405,7 @@ function CardResults({ cards }: { cards: CreditCardSummary[] }) {
 export function ChatInterface() {
   const [messages, setMessages] = useState<ChatMessage[]>([starterMessage]);
   const [draft, setDraft] = useState("");
+  const [selectedDomain, setSelectedDomain] = useState<ChatDomain>();
   const [sessionId, setSessionId] = useState<string>();
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
@@ -264,7 +413,12 @@ export function ChatInterface() {
   const [cardPreferences, setCardPreferences] = useState<CardPreferences>();
   const [pendingPrompt, setPendingPrompt] = useState("");
   const [formStep, setFormStep] = useState<RecommendationFormStep>(null);
+  const [insuranceStage, setInsuranceStage] = useState<InsuranceStage>(null);
+  const [availablePolicies, setAvailablePolicies] = useState<string[]>([]);
   const endOfMessages = useRef<HTMLDivElement>(null);
+  const canCompose =
+    Boolean(selectedDomain) &&
+    (selectedDomain !== "insurance" || insuranceStage === "chat");
 
   useEffect(() => {
     endOfMessages.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -280,12 +434,28 @@ export function ChatInterface() {
       return;
     }
 
-    if (initialPrompt) void sendMessage(initialPrompt);
+    if (initialPrompt) setPendingPrompt(initialPrompt);
   }, []);
 
-  function sendMessage(text: string) {
+  function chooseDomain(domain: ChatDomain) {
+    if (selectedDomain || isSending) return;
+
+    setSelectedDomain(domain);
+    setError("");
+    const prompt = pendingPrompt;
+    setPendingPrompt("");
+    setInsuranceStage(domain === "insurance" ? (prompt ? "chat" : "waiting") : null);
+    if (prompt) void sendMessage(prompt, domain);
+    else void requestAssistant("", domain, undefined, undefined, "introduction");
+  }
+
+  function sendMessage(text: string, domain = selectedDomain) {
     const message = text.trim();
     if (!message || isSending || formStep) return;
+    if (!domain) {
+      setError("Choose Insurance or Credit Card before sending a message.");
+      return;
+    }
 
     setError("");
     setDraft("");
@@ -294,13 +464,15 @@ export function ChatInterface() {
       { id: crypto.randomUUID(), role: "user", text: message },
     ]);
 
-    void requestAssistant(message, eligibilityProfile, cardPreferences);
+    void requestAssistant(message, domain, eligibilityProfile, cardPreferences);
   }
 
   async function requestAssistant(
     message: string,
+    domain: ChatDomain,
     profile?: EligibilityProfile,
     preferences?: CardPreferences,
+    intent?: "introduction",
   ) {
     setIsSending(true);
     try {
@@ -308,7 +480,8 @@ export function ChatInterface() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message,
+          ...(intent ? { intent } : { message }),
+          domain,
           sessionId,
           ...(profile ? { eligibilityProfile: profile } : {}),
           ...(preferences ? { cardPreferences: preferences } : {}),
@@ -320,6 +493,7 @@ export function ChatInterface() {
         sources?: PolicyMatch[];
         sessionId?: string;
         requiresEligibility?: boolean;
+        availablePolicies?: string[];
         error?: string;
       };
       if (!response.ok) throw new Error(result.error ?? "The assistant could not respond.");
@@ -331,6 +505,10 @@ export function ChatInterface() {
       }
       if (!result.reply || !result.sessionId) throw new Error("The assistant returned an incomplete response.");
 
+      if (intent === "introduction" && domain === "insurance") {
+        setAvailablePolicies(result.availablePolicies ?? []);
+        setInsuranceStage("category");
+      }
       setSessionId(result.sessionId);
       setMessages((current) => [
         ...current,
@@ -343,6 +521,11 @@ export function ChatInterface() {
         },
       ]);
     } catch (sendError) {
+      if (
+        intent === "introduction" && domain === "insurance"
+      ) {
+        setInsuranceStage("chat");
+      }
       setError(
         sendError instanceof Error
           ? sendError.message
@@ -353,13 +536,63 @@ export function ChatInterface() {
     }
   }
 
+  function chooseInsuranceRecommendation() {
+    if (insuranceStage !== "category" || isSending) return;
+
+    setMessages((current) => [
+      ...current,
+      { id: crypto.randomUUID(), role: "user", text: "Recommend me policies" },
+    ]);
+    setInsuranceStage("form");
+    setFormStep("insurance");
+  }
+
+  function handleInsuranceRecommendationSubmit() {
+    setFormStep(null);
+    if (availablePolicies.length) {
+      setInsuranceStage("policies");
+    } else {
+      setMessages((current) => [
+        ...current,
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          text: "There are no indexed policies to show right now. You can use Others to ask a question.",
+        },
+      ]);
+      setInsuranceStage("chat");
+    }
+  }
+
+  function chooseInsuranceOther() {
+    if (
+      (insuranceStage !== "category" && insuranceStage !== "policies") ||
+      isSending
+    ) {
+      return;
+    }
+
+    setMessages((current) => [
+      ...current,
+      { id: crypto.randomUUID(), role: "user", text: "Others" },
+    ]);
+    setInsuranceStage("chat");
+  }
+
+  function chooseInsurancePolicy(policyName: string) {
+    if (insuranceStage !== "policies" || isSending) return;
+
+    setInsuranceStage("chat");
+    void sendMessage(`Tell me about the ${policyName} policy.`, "insurance");
+  }
+
   function handleEligibilitySubmit(profile: EligibilityProfile) {
     setEligibilityProfile(profile);
     setFormStep("preferences");
   }
 
   function handlePreferencesSubmit(preferences: CardPreferences) {
-    if (!pendingPrompt || !eligibilityProfile) {
+    if (!pendingPrompt || !eligibilityProfile || !selectedDomain) {
       setError("Please start a new recommendation before submitting preferences.");
       setFormStep(null);
       return;
@@ -368,7 +601,7 @@ export function ChatInterface() {
     setCardPreferences(preferences);
     setPendingPrompt("");
     setFormStep(null);
-    void requestAssistant(pendingPrompt, eligibilityProfile, preferences);
+    void requestAssistant(pendingPrompt, selectedDomain, eligibilityProfile, preferences);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -392,11 +625,14 @@ export function ChatInterface() {
               className="reset-button"
               onClick={() => {
                 setMessages([starterMessage]);
+                setSelectedDomain(undefined);
                 setSessionId(undefined);
                 setEligibilityProfile(undefined);
                 setCardPreferences(undefined);
                 setPendingPrompt("");
                 setFormStep(null);
+                setInsuranceStage(null);
+                setAvailablePolicies([]);
                 setError("");
               }}
               disabled={isSending}
@@ -435,6 +671,26 @@ export function ChatInterface() {
                       message.text
                     )}
                   </div>
+                  {message.id === starterMessage.id && !selectedDomain && (
+                    <div className="chat-domain-options" role="group" aria-label="Choose what you need help with">
+                      {chatDomains.map((domain) => (
+                        <button
+                          type="button"
+                          className="chat-domain-button"
+                          key={domain}
+                          onClick={() => chooseDomain(domain)}
+                          disabled={isSending}
+                        >
+                          {chatDomainLabels[domain]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {message.id === starterMessage.id && selectedDomain && (
+                    <p className="chat-domain-selected">
+                      {chatDomainLabels[selectedDomain]} selected. Ask away!
+                    </p>
+                  )}
                   {message.cards && message.cards.length > 0 && <CardResults cards={message.cards} />}
                   {message.cards && message.cards.length === 0 && (
                     <p className="no-results">No card matched all of your selected eligibility ranges and preferences. Try broader ranges or different card preferences.</p>
@@ -470,13 +726,61 @@ export function ChatInterface() {
                 <div className="message-content eligibility-content">
                   <div className="message-meta">
                     MaroPaisa <span>·</span>
-                    {formStep === "eligibility" ? "QUICK ELIGIBILITY CHECK" : "CARD PREFERENCES"}
+                    {formStep === "eligibility"
+                      ? "QUICK ELIGIBILITY CHECK"
+                      : formStep === "preferences"
+                        ? "CARD PREFERENCES"
+                        : "INSURANCE DETAILS"}
                   </div>
                   {formStep === "eligibility" ? (
                     <EligibilityForm onSubmit={handleEligibilitySubmit} />
-                  ) : (
+                  ) : formStep === "preferences" ? (
                     <CardPreferencesForm onSubmit={handlePreferencesSubmit} />
+                  ) : (
+                    <InsuranceRecommendationForm onSubmit={handleInsuranceRecommendationSubmit} />
                   )}
+                </div>
+              </div>
+            )}
+            {insuranceStage === "category" && (
+              <div className="message-row assistant">
+                <div className="message-avatar">✳</div>
+                <div className="message-content">
+                  <div className="message-meta">MaroPaisa <span>·</span> INSURANCE</div>
+                  <div className="message-bubble assistant">What would you like to do next?</div>
+                  <div className="insurance-choice-options" role="group" aria-label="Choose an insurance option">
+                    <button className="insurance-choice-button primary" type="button" onClick={chooseInsuranceRecommendation}>
+                      Recommend me policies
+                    </button>
+                    <button className="insurance-choice-button" type="button" onClick={chooseInsuranceOther}>
+                      Others
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+            {insuranceStage === "policies" && (
+              <div className="message-row assistant">
+                <div className="message-avatar">✳</div>
+                <div className="message-content">
+                  <ul className="insurance-policy-list" aria-label="Choose an available policy">
+                    {availablePolicies.map((policy) => (
+                      <li key={policy}>
+                        <button
+                          className="insurance-policy-button"
+                          type="button"
+                          onClick={() => chooseInsurancePolicy(policy)}
+                        >
+                          <strong>{policy}</strong>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="insurance-choice-options">
+                    <button className="insurance-choice-button" type="button" onClick={chooseInsuranceOther}>
+                      Others
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -493,10 +797,10 @@ export function ChatInterface() {
           </div>
 
           <div className="composer-wrap">
-            {messages.length === 1 && (
+            {messages.length === 1 && selectedDomain && canCompose && (
               <div className="suggestions">
-                <span>TRY ASKING ABOUT CARDS OR INSURANCE</span>
-                {suggestions.map((suggestion) => (
+                <span>TRY ASKING</span>
+                {suggestionsByDomain[selectedDomain].map((suggestion) => (
                   <button
                     type="button"
                     key={suggestion}
@@ -509,27 +813,29 @@ export function ChatInterface() {
               </div>
             )}
             {error && <p className="error-message" role="alert">{error}</p>}
-            <form className="composer" onSubmit={handleSubmit}>
-              <label className="sr-only" htmlFor="chat-message">Your message</label>
-              <textarea
-                id="chat-message"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder="Ask about cards, rewards, or insurance coverage..."
-                rows={1}
-                maxLength={2000}
-                disabled={isSending || Boolean(formStep)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    void sendMessage(draft);
-                  }
-                }}
-              />
-              <button className="send-button" type="submit" disabled={!draft.trim() || isSending || Boolean(formStep)} aria-label="Send message">
-                ↗
-              </button>
-            </form>
+            {canCompose && (
+              <form className="composer" onSubmit={handleSubmit}>
+                <label className="sr-only" htmlFor="chat-message">Your message</label>
+                <textarea
+                  id="chat-message"
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  placeholder={`Ask about ${selectedDomain === "insurance" ? "insurance" : "credit cards"}...`}
+                  rows={1}
+                  maxLength={2000}
+                  disabled={isSending || Boolean(formStep)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      void sendMessage(draft);
+                    }
+                  }}
+                />
+                <button className="send-button" type="submit" disabled={!draft.trim() || isSending || Boolean(formStep)} aria-label="Send message">
+                  ↗
+                </button>
+              </form>
+            )}
             <p className="composer-footnote">Card data is fictional. Policy answers are document-based, not insurance or financial advice.</p>
           </div>
         </section>

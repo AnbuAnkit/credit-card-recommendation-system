@@ -6,7 +6,7 @@ import type { EligibilityProfile } from "@/lib/eligibility";
 import { requestCardEligibilityToolName } from "@/lib/chat-events";
 import { GroqModel } from "@/lib/groq-model";
 
-export function createRootAgent(
+export function createCreditAgent(
   profile?: EligibilityProfile,
   preferences?: CardPreferences,
 ) {

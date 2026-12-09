@@ -89,6 +89,27 @@ function normalizeJsonSchema(schema: unknown): unknown {
   return normalized;
 }
 
+function getRateLimitRetryDelay(response: Response, message?: string): number | undefined {
+  const retryAfter = response.headers.get("retry-after");
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+
+    const retryAt = Date.parse(retryAfter);
+    if (Number.isFinite(retryAt)) return Math.max(0, retryAt - Date.now());
+  }
+
+  const retryMessage = message?.match(/try again in\s+([\d.]+)\s*(ms|s)\b/i);
+  if (!retryMessage) return undefined;
+
+  const amount = Number(retryMessage[1]);
+  return retryMessage[2]?.toLowerCase() === "ms" ? amount : amount * 1000;
+}
+
+function wait(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
 function toGroqMessages(contents: Content[]): GroqChatMessage[] {
   const messages: GroqChatMessage[] = [];
   const toolIds = new Map<string, string>();
@@ -165,38 +186,52 @@ export class GroqModel extends BaseLlm {
     if (instruction) messages.unshift({ role: "system", content: instruction });
 
     const declarations = getFunctionDeclarations(request);
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
-        messages,
-        ...(declarations.length
-          ? {
-              tools: declarations.map((declaration) => ({
-                type: "function",
-                function: {
-                  name: declaration.name,
-                  description: declaration.description,
-                  parameters: normalizeJsonSchema(
-                    declaration.parameters ?? { type: "OBJECT", properties: {} },
-                  ),
-                },
-              })),
-              tool_choice: "auto",
-            }
-          : {}),
-        max_completion_tokens: 2048,
-        reasoning_effort: "low",
-        reasoning_format: "hidden",
-        temperature: 0.3,
-      }),
-      signal: abortSignal,
+    const requestBody = JSON.stringify({
+      model: "openai/gpt-oss-120b",
+      messages,
+      ...(declarations.length
+        ? {
+            tools: declarations.map((declaration) => ({
+              type: "function",
+              function: {
+                name: declaration.name,
+                description: declaration.description,
+                parameters: normalizeJsonSchema(
+                  declaration.parameters ?? { type: "OBJECT", properties: {} },
+                ),
+              },
+            })),
+            tool_choice: "auto",
+          }
+        : {}),
+      max_completion_tokens: 2048,
+      reasoning_effort: "low",
+      reasoning_format: "hidden",
+      temperature: 0.3,
     });
-    const result = (await response.json()) as GroqResponse;
+
+    let response: Response;
+    let result: GroqResponse;
+    let retriedRateLimit = false;
+    while (true) {
+      response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: requestBody,
+        signal: abortSignal,
+      });
+      result = (await response.json()) as GroqResponse;
+      if (response.status !== 429 || retriedRateLimit) break;
+
+      const retryDelay = getRateLimitRetryDelay(response, result.error?.message);
+      if (retryDelay === undefined || retryDelay > 30_000) break;
+      await wait(retryDelay + 250);
+      retriedRateLimit = true;
+    }
+
     if (!response.ok) {
       throw new Error(result.error?.message ?? `Groq request failed with status ${response.status}.`);
     }

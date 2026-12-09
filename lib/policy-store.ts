@@ -79,6 +79,31 @@ export async function policyIndexCount(): Promise<number> {
   return result.count;
 }
 
+export function getIndexedPolicyNames(): string[] {
+  const rows = getDatabase()
+    .prepare("SELECT DISTINCT source FROM policy_chunks ORDER BY source")
+    .all() as { source: string }[];
+  const names = new Set<string>();
+
+  for (const { source } of rows) {
+    const fileName = path
+      .basename(source, path.extname(source))
+      .replace(/[_-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const policyName = fileName
+      .replace(/\s+(?:policy(?:\s*(?:document|wordings?))?|prospectus)$/i, "")
+      .replace(/^(?:policy|prospectus)\s+/i, "")
+      .trim();
+
+    if (policyName) {
+      names.add(policyName.replace(/\b[a-z]/g, (letter) => letter.toUpperCase()));
+    }
+  }
+
+  return [...names].sort((first, second) => first.localeCompare(second));
+}
+
 function decodeEmbedding(serialized: string): number[] {
   const value: unknown = JSON.parse(serialized);
   if (
