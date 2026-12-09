@@ -149,6 +149,29 @@ button { cursor: pointer; }
 .landing-chat-now:hover { transform: translateY(-1px); background: #791528; }
 .landing-chat-now:focus-visible { outline: 3px solid rgba(154, 30, 48, .3); outline-offset: 3px; }
 .landing-chat-now span { font-size: 17px; }
+.landing-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 56px auto 0;
+  text-align: left;
+}
+.landing-steps article {
+  padding: 17px 18px;
+  border: 1px solid #eee3d3;
+  border-radius: 12px;
+  background: rgba(255, 253, 249, .72);
+}
+.landing-steps article > span {
+  display: block;
+  margin-bottom: 13px;
+  color: #b2812e;
+  font: 700 10px "Manrope", sans-serif;
+  letter-spacing: .8px;
+}
+.landing-steps strong { display: block; color: #55343a; font-size: 12px; }
+.landing-steps p { margin: 6px 0 0; color: #88766a; font-size: 10px; line-height: 1.55; }
+.landing-disclaimer { margin: 22px 0 0; color: #a09287; font-size: 9px; }
 
 .intro-panel {
   position: relative;
@@ -552,6 +575,7 @@ button { cursor: pointer; }
   .workspace { grid-template-columns: minmax(275px, .75fr) minmax(420px, 1.25fr); }
   .chat-workspace { grid-template-columns: minmax(0, 1fr); }
   .landing-main { padding-top: 54px; }
+  .landing-steps { margin-top: 42px; }
   .intro-panel { padding: 48px 28px 25px; }
   .chat-heading, .conversation { padding-left: 22px; padding-right: 22px; }
   .composer-wrap { padding-left: 22px; padding-right: 22px; }
@@ -566,6 +590,11 @@ button { cursor: pointer; }
   .landing-title { margin-top: 16px; font-size: 38px; letter-spacing: -1.7px; }
   .landing-copy { font-size: 12px; }
   .landing-chat-now { margin-top: 24px; }
+  .landing-steps { grid-template-columns: 1fr; gap: 8px; margin-top: 32px; }
+  .landing-steps article { padding: 12px 14px; }
+  .landing-steps article > span { display: inline-block; margin: 0 8px 0 0; }
+  .landing-steps strong { display: inline; }
+  .landing-steps p { margin: 5px 0 0; }
   .workspace { display: flex; flex-direction: column; min-height: calc(100vh - 92px); margin-top: 14px; border-radius: 15px; }
   .chat-workspace { margin-top: 14px; }
   .intro-panel { min-height: auto; padding: 28px 22px 20px; }
