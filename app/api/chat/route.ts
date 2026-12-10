@@ -10,7 +10,7 @@ import {
 import { eligibilityProfileSchema, type EligibilityProfile } from "@/lib/eligibility";
 import { chatDomainSchema } from "@/lib/chat-domain";
 import { getPolicySourcesFromEvent } from "@/lib/policy-events";
-import { createMasterAgent } from "@/lib/master-agent";
+import { createMasterAgent } from "@/lib/agent";
 import { getIndexedPolicyNames, type PolicyMatch } from "@/lib/policy-store";
 
 export const runtime = "nodejs";

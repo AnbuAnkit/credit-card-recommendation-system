@@ -1,50 +1,35 @@
-import { FunctionTool, LlmAgent } from "@google/adk";
-import { z } from "zod";
+import { LlmAgent } from "@google/adk";
+import { createCreditAgent } from "@/lib/credit-agent";
 import type { CardPreferences } from "@/lib/card-preferences";
-import { searchCriteriaSchema, searchCreditCards } from "@/lib/credit-cards";
+import type { ChatDomain } from "@/lib/chat-domain";
 import type { EligibilityProfile } from "@/lib/eligibility";
-import { requestCardEligibilityToolName } from "@/lib/chat-events";
+import { createPolicyAgent } from "@/lib/policy-agent";
 import { GroqModel } from "@/lib/groq-model";
 
-export function createCreditAgent(
+export function createMasterAgent(
+  domain: ChatDomain,
   profile?: EligibilityProfile,
   preferences?: CardPreferences,
+  isIntroduction = false,
 ) {
-  const tools = profile && preferences
-    ? [
-        new FunctionTool({
-          name: "search_credit_cards",
-          description:
-            "Search the workbook for cards matching the user's stated preferences and pre-collected eligibility profile. Returns up to five best eligible cards, or no cards when none qualify.",
-          parameters: searchCriteriaSchema,
-          execute: (criteria) => searchCreditCards(criteria, profile, preferences),
-        }),
-      ]
-    : [
-        new FunctionTool({
-          name: requestCardEligibilityToolName,
-          description:
-            "Ask the chat interface to collect the user's eligibility ranges and preferences before recommending or ranking credit cards.",
-          parameters: z.object({}),
-          execute: () => ({ requiresEligibility: true }),
-        }),
-      ];
-
+  const selectedArea = domain === "insurance" ? "insurance" : "credit cards";
+  const introInstruction = isIntroduction
+    ? `The user has just selected ${selectedArea}. For this first reply, you MUST delegate to the matching specialist using ADK agent transfer. Have that specialist briefly introduce what it can help with and ask what the user is looking for in this area. Do not answer this introduction yourself.`
+    : "";
   return new LlmAgent({
-    name: "cardwise_advisor",
+    name: "maropaisa_master",
     model: new GroqModel(),
-    description: "Helps users explore credit cards from the provided spreadsheet.",
-    instruction: `You are Cardwise, a friendly credit-card discovery assistant.
+    description: "Routes credit-card and insurance questions to specialized assistants.",
+    instruction: `You are MaroPaisa, the master assistant. The user selected ${selectedArea} as their primary topic.
+${introInstruction}
 
-The attached workbook contains fictional synthetic sample data, not real bank offers. Never imply that a listed card, issuer, benefit, fee, or eligibility rule is real. Be transparent that matches are from a prototype dataset.
+- Credit-card choices, rewards, fees, eligibility, or recommendations belong to cardwise_advisor.
+- Insurance coverage, exclusions, claims, waiting periods, or policy wording belong to policy_guide.
+- Use the user's selected topic when their request is ambiguous. If a request clearly asks about another topic, route it to that topic's specialist.
+- If a request clearly asks about both topics, delegate to both specialists and combine their grounded answers.
+- For greetings or simple conversational messages, respond briefly yourself unless this is the initial category introduction, which must be delegated as instructed above.
 
-${profile && preferences
-  ? "The user has already completed eligibility and preference forms. The search tool applies all selected requirements; do not ask for those details again or request exact values."
-  : `No eligibility profile has been collected. For ordinary credit-card questions, respond naturally without searching the card catalog. When the user explicitly asks you to recommend, find, compare, or rank cards, call ${requestCardEligibilityToolName} so the chat can collect eligibility ranges and preferences before any recommendation.`}
-
-${profile && preferences
-  ? "Use the search_credit_cards tool for all card matches; do not invent, modify, or claim workbook details that the tool did not return. The tool returns up to five eligible cards. Explain briefly why they fit, call out key details, and politely say when none match. Do not promise approval."
-  : "For general questions, answer conversationally and avoid claiming to have checked specific cards."} Do not promise approval or provide financial advice.`,
-    tools,
+Do not answer factual card or policy questions from memory. Delegate them to the matching specialist, preserve their caveats and citations, and do not invent facts.`,
+    subAgents: [createCreditAgent(profile, preferences), createPolicyAgent()],
   });
 }

@@ -26,6 +26,7 @@
     "zod": "^4.2.1"
   },
   "devDependencies": {
+    "@google/adk-devtools": "^2.5.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.15.30",
     "@types/react": "^19.1.8",

@@ -36,6 +36,24 @@ A Next.js credit-card discovery prototype. The frontend and Google ADK agent run
 
 The workbook is read from the project root. Set `CREDIT_CARDS_FILE` to use a different workbook path.
 
+## Google ADK developer UI
+
+The ADK Web UI needs a discoverable `rootAgent` export. This project exposes one for development in `adk/agent.ts`, while the Next.js app continues to create agents dynamically by chat domain.
+
+1. Create `adk/.env` with the Groq API key used by the custom model adapter:
+
+   ```text
+   GROQ_API_KEY=your_groq_api_key
+   ```
+
+2. From the project root, run:
+
+   ```powershell
+   npx @google/adk-devtools web adk
+   ```
+
+3. Open `http://localhost:8000/dev-ui/`.
+
 ## Insurance policy Q&A
 
 The policy assistant uses Google ADK with the Groq model adapter and local MiniLM embeddings. Vectors and document metadata are stored in a local SQLite database; no Docker or database server is required. The first ingestion downloads the embedding model.
