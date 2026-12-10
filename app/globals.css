@@ -346,11 +346,61 @@ button { cursor: pointer; }
 .chat-domain-button:disabled { cursor: default; opacity: .6; }
 .chat-domain-selected { margin: 10px 0 0; color: #8d7b70; font-size: 10px; }
 .insurance-choice-options { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
-.insurance-policy-list { display: grid; gap: 8px; margin: 11px 0 0; padding: 0; list-style: none; }
-.insurance-policy-list li { margin: 0; }
-.insurance-policy-button { display: block; min-width: 210px; max-width: 100%; padding: 11px 14px; border: 1px solid #eee2d0; border-radius: 7px; background: #fffefa; color: #72574c; font: inherit; font-size: 12px; text-align: left; cursor: pointer; box-shadow: 0 4px 10px rgba(101, 19, 34, .16); transition: background .15s, border-color .15s, box-shadow .15s; }
-.insurance-policy-button:hover { border-color: #d9b66f; background: #fff8e9; box-shadow: 0 6px 14px rgba(101, 19, 34, .24); }
-.insurance-policy-button:focus-visible { outline: 2px solid #9a1e30; outline-offset: 2px; }
+.insurance-catalog-row .message-content { width: 100%; max-width: none; }
+.insurance-catalog { width: 100%; }
+.insurance-catalog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.insurance-catalog-heading h3 { margin: 0; color: #4a2d2c; font: 700 16px "Manrope", sans-serif; letter-spacing: -.3px; }
+.insurance-catalog-heading p { margin: 5px 0 0; color: #8e7c70; font-size: 10px; }
+.insurance-catalog-show-all { display: block; min-width: 190px; margin: 12px auto 0; padding: 11px 22px; border: 1px solid #9a1e30; border-radius: 8px; background: #9a1e30; color: #fffaf3; font-size: 12px; font-weight: 700; box-shadow: 0 4px 10px rgba(101, 19, 34, .2); }
+.insurance-catalog-show-all:hover { border-color: #791528; background: #791528; }
+.insurance-catalog-filters { display: flex; flex-wrap: wrap; gap: 7px; margin: 15px 0 12px; }
+.insurance-catalog-filters button { padding: 6px 10px; border: 1px solid #eee3d3; border-radius: 99px; background: #fffefa; color: #79665b; font-size: 9px; transition: background .15s, color .15s, border-color .15s; }
+.insurance-catalog-filters button:hover { border-color: #d9b66f; }
+.insurance-catalog-filters button.active { border-color: #9a1e30; background: #9a1e30; color: #fffaf3; }
+.insurance-catalog-carousel { display: grid; grid-template-columns: 28px minmax(0, 1fr) 28px; gap: 8px; align-items: center; }
+.insurance-carousel-arrow { display: grid; place-items: center; width: 28px; height: 28px; padding: 0 0 3px; border: 1px solid #eee3d3; border-radius: 50%; background: #fffefa; color: #8b2633; font-size: 24px; line-height: 1; }
+.insurance-carousel-arrow:hover { border-color: #c99c4b; background: #fff8e9; }
+.insurance-carousel-arrow:focus-visible,
+.insurance-catalog-show-all:focus-visible,
+.insurance-catalog-close:focus-visible { outline: 2px solid #9a1e30; outline-offset: 2px; }
+.insurance-catalog-viewport { min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-behavior: smooth; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.insurance-catalog-viewport::-webkit-scrollbar { display: none; }
+.insurance-catalog-track { display: flex; gap: 10px; }
+.insurance-catalog-track .insurance-product-card { flex: 0 0 min(340px, calc(50% - 8px)); scroll-snap-align: start; }
+.insurance-catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.insurance-product-card { min-width: 0; padding: 13px; border: 1px solid #eee3d3; border-radius: 11px; background: #fffefa; box-shadow: 0 4px 14px rgba(83, 40, 29, .045); }
+.insurance-product-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.insurance-provider-mark { display: grid; place-items: center; min-width: 37px; height: 28px; padding: 0 5px; border: 1px solid #eee3d3; border-radius: 6px; background: #fff; color: #8d2630; font: 800 10px "Manrope", sans-serif; }
+.insurance-catalog-status { padding: 4px 7px; border-radius: 99px; background: #f5f0e5; color: #7b6b57; font-size: 8px; font-weight: 700; }
+.insurance-product-provider { margin: 12px 0 3px; color: #928176; font-size: 9px; }
+.insurance-product-card h4 { min-height: 36px; margin: 0; color: #4c3030; font: 700 13px/1.35 "Manrope", sans-serif; }
+.insurance-product-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 11px 0 9px; padding: 9px; border-radius: 8px; background: #f8f4ec; }
+.insurance-product-metrics div + div { padding-left: 9px; border-left: 1px solid #e8dfd3; }
+.insurance-product-metrics span, .insurance-product-metrics strong { display: block; }
+.insurance-product-metrics span { margin-bottom: 4px; color: #8e7d72; font-size: 8px; }
+.insurance-product-metrics strong { color: #8b2633; font-size: 10px; }
+.insurance-product-highlights { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.insurance-product-highlights li { display: flex; gap: 6px; color: #77685e; font-size: 9px; line-height: 1.4; }
+.insurance-product-highlights li span { flex: 0 0 auto; color: #32835f; font-weight: 700; }
+.insurance-product-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; }
+.insurance-product-actions button { min-width: 0; padding: 8px 7px; border: 1px solid #e8dcc8; border-radius: 7px; background: #fffefa; color: #6d554b; font-size: 9px; font-weight: 700; }
+.insurance-product-actions button:hover { border-color: #c99c4b; background: #fff8e9; }
+.insurance-product-actions button.primary { border-color: #9a1e30; background: #9a1e30; color: #fffaf3; }
+.insurance-product-actions button.primary:hover { border-color: #791528; background: #791528; }
+.insurance-product-actions button:focus-visible,
+.insurance-catalog-filters button:focus-visible { outline: 2px solid #9a1e30; outline-offset: 2px; }
+.insurance-catalog-note { margin: 10px 0 0; color: #94857a; font-size: 8px; line-height: 1.5; }
+.insurance-catalog-dialog { position: fixed; inset: 0 0 0 auto; width: min(600px, 100%); max-width: none; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; overflow: hidden; border: 0; background: var(--surface); color: var(--ink); box-shadow: -18px 0 50px rgba(54, 31, 26, .2); }
+.insurance-catalog-dialog::backdrop { background: rgba(37, 24, 24, .48); }
+.insurance-catalog-drawer { display: flex; flex-direction: column; height: 100%; padding: 25px; overflow-y: auto; }
+.insurance-catalog-drawer-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 17px; border-bottom: 1px solid #eee3d3; }
+.insurance-catalog-drawer-heading > div > span { color: #a2711f; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
+.insurance-catalog-drawer-heading h2 { margin: 6px 0 0; color: #4a2d2c; font: 700 20px "Manrope", sans-serif; letter-spacing: -.5px; }
+.insurance-catalog-drawer-heading p { margin: 5px 0 0; color: #8e7c70; font-size: 10px; }
+.insurance-catalog-close { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; padding: 0 0 3px; border: 1px solid #eee3d3; border-radius: 50%; background: #fffefa; color: #72574c; font-size: 22px; line-height: 1; }
+.insurance-catalog-close:hover { border-color: #c99c4b; background: #fff8e9; }
+.insurance-catalog-drawer .insurance-catalog-filters { margin: 14px 0; }
+.insurance-catalog-drawer .insurance-catalog-grid { padding-bottom: 10px; }
 .insurance-choice-button {
   padding: 8px 10px;
   border: 1px solid #eee2d0;
@@ -608,6 +658,11 @@ button { cursor: pointer; }
   .conversation { padding: 20px 15px 14px; }
   .composer-wrap { padding: 12px 15px 15px; }
   .message-content { max-width: 92%; }
+  .insurance-catalog-grid { grid-template-columns: 1fr; }
+  .insurance-catalog-track .insurance-product-card { flex-basis: 82%; }
+  .insurance-catalog-heading h3 { font-size: 14px; }
+  .insurance-catalog-drawer { padding: 18px; }
+  .insurance-catalog-drawer .insurance-catalog-grid { grid-template-columns: 1fr; }
   .eligibility-form { padding: 13px; }
   .insurance-recommendation-form { padding: 15px; }
   .eligibility-fields { grid-template-columns: 1fr; }

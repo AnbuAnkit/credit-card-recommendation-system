@@ -402,6 +402,222 @@ function CardResults({ cards }: { cards: CreditCardSummary[] }) {
   );
 }
 
+const insuranceProviders: Record<string, string> = {
+  "health recharge": "Niva Bupa Health Insurance",
+  "oriental youth eco care": "The Oriental Insurance Company",
+  superstar: "Star Health and Allied Insurance",
+  "reassure 3.0": "Niva Bupa Health Insurance",
+  "ultimate care": "Care Health Insurance",
+};
+
+function InsuranceCatalog({
+  policies,
+  onViewDetails,
+  onSelect,
+}: {
+  policies: string[];
+  onViewDetails: (policy: string) => void;
+  onSelect: (policy: string) => void;
+}) {
+  const [selectedProvider, setSelectedProvider] = useState("All providers");
+  const [isCatalogOpen, setIsCatalogOpen] = useState(false);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const providers = [
+    "All providers",
+    ...new Set(
+      policies.map(
+        (policy) =>
+          insuranceProviders[policy.trim().toLowerCase()] ?? "Provider in policy documents",
+      ),
+    ),
+  ];
+  const visiblePolicies = policies.filter(
+    (policy) =>
+      selectedProvider === "All providers" ||
+      (insuranceProviders[policy.trim().toLowerCase()] ?? "Provider in policy documents") ===
+        selectedProvider,
+  );
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isCatalogOpen && !dialog.open) dialog.showModal();
+    else if (!isCatalogOpen && dialog.open) dialog.close();
+  }, [isCatalogOpen]);
+
+  function scrollCatalog(direction: -1 | 1) {
+    const carousel = carouselRef.current;
+    if (!carousel) return;
+    carousel.scrollBy({
+        left: direction * Math.max(carousel.clientWidth * 0.8, 240),
+        behavior: "smooth",
+    });
+  }
+
+  function renderPolicyCard(policy: string) {
+    const provider = insuranceProviders[policy.trim().toLowerCase()] ?? "Provider in policy documents";
+
+    return (
+        <article className="insurance-product-card" key={policy}>
+          <div className="insurance-product-top">
+            <span className="insurance-provider-mark">
+              {provider
+                .split(" ")
+                .slice(0, 2)
+                .map((word) => word[0])
+                .join("")}
+            </span>
+            <span className="insurance-catalog-status">Available</span>
+          </div>
+          <p className="insurance-product-provider">{provider}</p>
+          <h4>{policy}</h4>
+          <div className="insurance-product-metrics">
+            <div>
+              <span>Cover options</span>
+              <strong>View policy details</strong>
+            </div>
+            <div>
+              <span>Premium</span>
+              <strong>Quote required</strong>
+            </div>
+          </div>
+          <ul className="insurance-product-highlights">
+            <li><span aria-hidden="true">✓</span> Policy documents available</li>
+            <li><span aria-hidden="true">✓</span> Ask about benefits, limits and exclusions</li>
+          </ul>
+          <div className="insurance-product-actions">
+            <button type="button" onClick={() => onViewDetails(policy)}>
+              View details
+            </button>
+            <button className="primary" type="button" onClick={() => onSelect(policy)}>
+              Select <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </article>
+    );
+  }
+
+  return (
+    <section className="insurance-catalog" aria-label="Available health insurance policies">
+      <header className="insurance-catalog-heading">
+        <div>
+          <h3>Available health insurance plans</h3>
+          <p>{policies.length} plans in the indexed catalog</p>
+        </div>
+      </header>
+      <div className="insurance-catalog-filters" role="group" aria-label="Filter by provider">
+        {providers.map((provider) => (
+          <button
+            type="button"
+            className={selectedProvider === provider ? "active" : ""}
+            aria-pressed={selectedProvider === provider}
+            key={provider}
+            onClick={() => setSelectedProvider(provider)}
+          >
+            {provider}
+          </button>
+        ))}
+      </div>
+      <div className="insurance-catalog-carousel">
+        <button
+          className="insurance-carousel-arrow"
+          type="button"
+          aria-label="Show previous policies"
+          onClick={() => scrollCatalog(-1)}
+        >
+          ‹
+        </button>
+        <div
+          className="insurance-catalog-viewport"
+          ref={carouselRef}
+          role="region"
+          aria-label="Available plans carousel"
+          tabIndex={0}
+        >
+          <div className="insurance-catalog-track">
+            {visiblePolicies.map(renderPolicyCard)}
+          </div>
+        </div>
+        <button
+          className="insurance-carousel-arrow"
+          type="button"
+          aria-label="Show more policies"
+          onClick={() => scrollCatalog(1)}
+        >
+          ›
+        </button>
+      </div>
+      <button
+        className="insurance-catalog-show-all"
+        type="button"
+        onClick={() => {
+          setSelectedProvider("All providers");
+          setIsCatalogOpen(true);
+        }}
+      >
+        Show all {policies.length} plans
+      </button>
+      <p className="insurance-catalog-note">
+        Premiums, cover options and eligibility are not calculated in this catalog. Confirm a
+        personalized quote and policy terms with the insurer.
+      </p>
+      <dialog
+        className="insurance-catalog-dialog"
+        ref={dialogRef}
+        aria-labelledby="insurance-catalog-dialog-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          setIsCatalogOpen(false);
+        }}
+        onClose={() => setIsCatalogOpen(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setIsCatalogOpen(false);
+        }}
+      >
+        <div className="insurance-catalog-drawer">
+          <header className="insurance-catalog-drawer-heading">
+            <div>
+              <span>POLICY CATALOG</span>
+              <h2 id="insurance-catalog-dialog-title">All available plans</h2>
+              <p>{policies.length} plans from the indexed policy pool</p>
+            </div>
+            <button
+              className="insurance-catalog-close"
+              type="button"
+              aria-label="Close policy catalog"
+              onClick={() => setIsCatalogOpen(false)}
+            >
+              ×
+            </button>
+          </header>
+          <div className="insurance-catalog-filters" role="group" aria-label="Filter by provider">
+            {providers.map((provider) => (
+              <button
+                type="button"
+                className={selectedProvider === provider ? "active" : ""}
+                aria-pressed={selectedProvider === provider}
+                key={provider}
+                onClick={() => setSelectedProvider(provider)}
+              >
+                {provider}
+              </button>
+            ))}
+          </div>
+          <div className="insurance-catalog-grid">
+            {visiblePolicies.map(renderPolicyCard)}
+          </div>
+          <p className="insurance-catalog-note">
+            Premiums, cover options and eligibility are not calculated in this catalog. Confirm a
+            personalized quote and policy terms with the insurer.
+          </p>
+        </div>
+      </dialog>
+    </section>
+  );
+}
+
 export function ChatInterface() {
   const [messages, setMessages] = useState<ChatMessage[]>([starterMessage]);
   const [draft, setDraft] = useState("");
@@ -579,11 +795,15 @@ export function ChatInterface() {
     setInsuranceStage("chat");
   }
 
-  function chooseInsurancePolicy(policyName: string) {
+  function chooseInsurancePolicy(policyName: string, action: "details" | "select") {
     if (insuranceStage !== "policies" || isSending) return;
 
     setInsuranceStage("chat");
-    void sendMessage(`Tell me about the ${policyName} policy.`, "insurance");
+    const prompt =
+      action === "details"
+        ? `Summarize the ${policyName} policy using its indexed documents. Include its benefits, cover options, limits, exclusions, and any important conditions.`
+        : `I’m interested in the ${policyName} policy. Explain its key benefits, cover options, exclusions, and what I should confirm with the insurer before choosing it.`;
+    void sendMessage(prompt, "insurance");
   }
 
   function handleEligibilitySubmit(profile: EligibilityProfile) {
@@ -760,22 +980,14 @@ export function ChatInterface() {
               </div>
             )}
             {insuranceStage === "policies" && (
-              <div className="message-row assistant">
+              <div className="message-row assistant insurance-catalog-row">
                 <div className="message-avatar">✳</div>
                 <div className="message-content">
-                  <ul className="insurance-policy-list" aria-label="Choose an available policy">
-                    {availablePolicies.map((policy) => (
-                      <li key={policy}>
-                        <button
-                          className="insurance-policy-button"
-                          type="button"
-                          onClick={() => chooseInsurancePolicy(policy)}
-                        >
-                          <strong>{policy}</strong>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  <InsuranceCatalog
+                    policies={availablePolicies}
+                    onViewDetails={(policy) => chooseInsurancePolicy(policy, "details")}
+                    onSelect={(policy) => chooseInsurancePolicy(policy, "select")}
+                  />
                   <div className="insurance-choice-options">
                     <button className="insurance-choice-button" type="button" onClick={chooseInsuranceOther}>
                       Others
